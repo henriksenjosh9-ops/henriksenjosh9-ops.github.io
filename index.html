@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InventraWorks — Industrial &amp; Enterprise Automation Engineering (inventraworks.com)</title>
+  <meta name="description" content="InventraWorks engineers bespoke enterprise automation, SAP S/4HANA &amp; Microsoft Dynamics integrations, autonomous robotics cells, and 24/7 AI workflows for any business." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-grid">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand-link" aria-label="InventraWorks Home">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="33" height="33" rx="6" fill="#0D1118" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+          <path d="M18 6L28 11.75V24.25L18 30L8 24.25V11.75L18 6Z" stroke="#E07A38" stroke-width="1.75"/>
+          <path d="M18 6V18M18 18L28 11.75M18 18L8 11.75M18 18V30" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.9"/>
+          <circle cx="18" cy="18" r="2.75" fill="#F2F5F9"/>
+        </svg>
+        <div class="brand-wordmark">
+          <span class="brand-name">InventraWorks</span>
+          <span class="brand-sub">inventraworks.com</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#systems-3d">3D Systems</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#simulator">Live Trace</a>
+        <a href="#roi">ROI Model</a>
+        <a href="#integrations">Integrations</a>
+        <a href="#contact">Scope Audit</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="status-pill" title="Telemetry SLA">
+          <span class="status-dot"></span>
+          <span>99.98% SLA</span>
+        </div>
+        <a href="#contact" class="btn btn-primary">Book Architecture Audit</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero + Interactive 3D CAD Viewport -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">Enterprise &amp; Industrial Automation Engineering</div>
+          <h1 class="hero-title">
+            We automate the operational backbone of <span class="accent">any business.</span>
+          </h1>
+          <p class="hero-lead">
+            InventraWorks architects deterministic automation across ERPs, supply chains, customer intake, and factory floor robotics—unifying SAP S/4HANA, Microsoft Dynamics, Oracle Cloud, and bespoke AI pipelines without brittle middleware.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#simulator" class="btn btn-primary">Run Live Workflow Trace</a>
+            <a href="#systems-3d" class="btn btn-secondary">Inspect 3D Hardware &amp; Mesh</a>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <span class="metric-value">&lt; 12 ms</span>
+              <span class="metric-label">Event-bus dispatch latency</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-value">140+</span>
+              <span class="metric-label">ERP, EDI, &amp; PLC connectors</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-value">82%</span>
+              <span class="metric-label">Avg. manual ops reclaimed</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Three.js CAD Viewport -->
+        <div class="cad-frame" aria-label="Interactive 3D Orchestration Core CAD Viewport">
+          <div class="cad-topbar">
+            <span>CAD_VIEW // IW-CORE-09.GLB</span>
+            <span>WEBGL PBR + ORBIT</span>
+          </div>
+
+          <div class="cad-viewport" id="hero-3d-viewport">
+            <div class="cad-hud-overlay">
+              <div class="hud-chip">MODE: <strong>REAL-TIME PBR</strong></div>
+              <div class="hud-chip">DRAG TO ORBIT &bull; SCROLL TO ZOOM</div>
+            </div>
+
+            <div class="cad-inspector-card">
+              <div class="ins-tag" id="cad-ins-tag">Assembly IW-CORE-09</div>
+              <div class="ins-title" id="cad-ins-title">Full Orchestration Core</div>
+              <p class="ins-desc" id="cad-ins-desc">
+                Drag to orbit, scroll to zoom, or scrub Exploded View to inspect the four engineered subsystems.
+              </p>
+            </div>
+          </div>
+
+          <div class="cad-controls-bar">
+            <div class="explode-control">
+              <label for="explode-slider">EXPLODE</label>
+              <input type="range" id="explode-slider" class="precision-slider" min="0" max="100" value="0" />
+              <span id="explode-val">0%</span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost" id="toggle-wireframe">Wireframe</button>
+              <button type="button" class="btn btn-ghost active" id="toggle-orbit">Auto-Orbit: On</button>
+              <button type="button" class="btn btn-ghost" id="reset-camera">Reset</button>
+              <button type="button" class="btn btn-ghost" id="export-glb">Export .GLB</button>
+            </div>
+          </div>
+
+          <div class="subsystem-pills" role="group" aria-label="Inspect 3D Subsystems">
+            <button type="button" class="btn btn-ghost active" data-subsystem="all">All Layers</button>
+            <button type="button" class="btn btn-ghost" data-subsystem="chassis">01. Thermal Chassis</button>
+            <button type="button" class="btn btn-ghost" data-subsystem="backplane">02. Optical Bus</button>
+            <button type="button" class="btn btn-ghost" data-subsystem="compute">03. Compute Blades</button>
+            <button type="button" class="btn btn-ghost" data-subsystem="rotor">04. Telemetry Enclave</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 3D Systems Gallery -->
+    <section id="systems-3d" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-left">
+            <div class="eyebrow">Interactive 3D Engineering Showcase</div>
+            <h2 class="section-title">Physical &amp; Digital Systems, Engineered Together</h2>
+            <p class="section-desc">
+              Switch between four live WebGL assemblies representing how InventraWorks bridges plant-floor hardware, warehouse sortation, cloud ERPs, and zero-trust edge nodes.
+            </p>
+          </div>
+        </div>
+
+        <div class="systems-layout">
+          <div class="system-selector-list" role="tablist" aria-label="3D Automation Systems">
+            <button type="button" class="system-tab active" data-system-model="robot">
+              <div class="system-tab-code">SYS-01 // MANUFACTURING</div>
+              <div class="system-tab-name">6-Axis Articulated Pick Cell</div>
+              <div class="system-tab-summary">Kinematic robotic arm synchronized to conveyor triggers and ERP work orders via OPC-UA &amp; ROS2.</div>
+            </button>
+            <button type="button" class="system-tab" data-system-model="sortation">
+              <div class="system-tab-code">SYS-02 // LOGISTICS &amp; WMS</div>
+              <div class="system-tab-name">LiDAR Sortation &amp; RFID Gantry</div>
+              <div class="system-tab-summary">High-speed parcel dimensioning, automated carrier labeling, and real-time WMS inventory updates.</div>
+            </button>
+            <button type="button" class="system-tab" data-system-model="fabric">
+              <div class="system-tab-code">SYS-03 // ENTERPRISE MESH</div>
+              <div class="system-tab-name">Multi-ERP Integration Fabric</div>
+              <div class="system-tab-summary">Fault-tolerant event mesh unifying SAP S/4HANA, Microsoft Dynamics 365, Oracle Cloud, and CRM.</div>
+            </button>
+            <button type="button" class="system-tab" data-system-model="edge">
+              <div class="system-tab-code">SYS-04 // ZERO-TRUST EDGE</div>
+              <div class="system-tab-name">Edge Autonomous Pipeline Vault</div>
+              <div class="system-tab-summary">Local DIN-rail appliance executing AI document extraction, intake routing, and offline-safe queuing.</div>
+            </button>
+          </div>
+
+          <div class="system-stage">
+            <div class="cad-topbar">
+              <span>INTERACTIVE 3D STAGE // DRAG TO ROTATE</span>
+              <span>60 FPS HARDWARE ACCELERATED</span>
+            </div>
+            <div class="system-canvas-wrap" id="systems-3d-viewport"></div>
+            <div class="system-spec-strip">
+              <div class="spec-cell">
+                <div class="spec-label">Architecture</div>
+                <div class="spec-val" id="sys-spec-0">6-Axis Kinesthetic</div>
+              </div>
+              <div class="spec-cell">
+                <div class="spec-label">Precision / Rate</div>
+                <div class="spec-val" id="sys-spec-1">0.02 mm Repeatability</div>
+              </div>
+              <div class="spec-cell">
+                <div class="spec-label">Control Protocol</div>
+                <div class="spec-val" id="sys-spec-2">OPC-UA / ROS2</div>
+              </div>
+              <div class="spec-cell">
+                <div class="spec-label">Operational Duty</div>
+                <div class="spec-val" id="sys-spec-3">24/7 Pick &amp; Palletize</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Capabilities -->
+    <section id="capabilities" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-left">
+            <div class="eyebrow">Universal Business Automation</div>
+            <h2 class="section-title">Built for Any Sector, Backed by Deterministic Guarantees</h2>
+            <p class="section-desc">
+              Whether you run a regional manufacturing plant, multi-entity finance team, logistics hub, or service practice, we replace manual bottlenecks with audited software and hardware systems.
+            </p>
+          </div>
+        </div>
+
+        <div class="capabilities-grid">
+          <article class="cap-card">
+            <div class="cap-index">01 // ENTERPRISE ERP</div>
+            <h3 class="cap-title">SAP, Dynamics &amp; Oracle Orchestration</h3>
+            <p class="cap-body">Bi-directional order-to-cash, procure-to-pay, and general ledger synchronization with idempotent retries and zero duplicate postings.</p>
+            <div class="cap-tags">
+              <span class="tag">SAP S/4HANA</span>
+              <span class="tag">Dynamics 365</span>
+              <span class="tag">Oracle Cloud</span>
+            </div>
+          </article>
+
+          <article class="cap-card">
+            <div class="cap-index">02 // COGNITIVE OPS</div>
+            <h3 class="cap-title">Intelligent Document &amp; Invoice Pipelines</h3>
+            <p class="cap-body">Automated extraction, 3-way PO matching, and policy-gated approval workflows for PDFs, bills of lading, and vendor statements.</p>
+            <div class="cap-tags">
+              <span class="tag">OCR + Validation</span>
+              <span class="tag">3-Way Match</span>
+              <span class="tag">EDI X12</span>
+            </div>
+          </article>
+
+          <article class="cap-card">
+            <div class="cap-index">03 // CUSTOMER INTAKE</div>
+            <h3 class="cap-title">24/7 AI Reception, Triage &amp; Booking</h3>
+            <p class="cap-body">Never miss an after-hours call or web lead. Instant qualification, live calendar scheduling, and CRM handoff with human escalation.</p>
+            <div class="cap-tags">
+              <span class="tag">Voice + Chat</span>
+              <span class="tag">Calendar Sync</span>
+              <span class="tag">SMS Dispatch</span>
+            </div>
+          </article>
+
+          <article class="cap-card">
+            <div class="cap-index">04 // INDUSTRIAL &amp; IOT</div>
+            <h3 class="cap-title">PLC Telemetry &amp; Warehouse Robotics</h3>
+            <p class="cap-body">Connect floor sensors, conveyors, LiDAR scanners, and robotic workcells directly into cloud inventory and predictive maintenance alerts.</p>
+            <div class="cap-tags">
+              <span class="tag">OPC-UA</span>
+              <span class="tag">MQTT / Kafka</span>
+              <span class="tag">ROS2</span>
+            </div>
+          </article>
+
+          <article class="cap-card">
+            <div class="cap-index">05 // DATA &amp; BI</div>
+            <h3 class="cap-title">Real-Time Executive Margin Telemetry</h3>
+            <p class="cap-body">Unify fragmented spreadsheets and SaaS exports into live operational dashboards tracking throughput, SLA breaches, and unit economics.</p>
+            <div class="cap-tags">
+              <span class="tag">Snowflake</span>
+              <span class="tag">Postgres CDC</span>
+              <span class="tag">Live Alerts</span>
+            </div>
+          </article>
+
+          <article class="cap-card">
+            <div class="cap-index">06 // GOVERNANCE</div>
+            <h3 class="cap-title">Zero-Trust Security &amp; Audit Trails</h3>
+            <p class="cap-body">Every automated decision carries a cryptographic trace, role-based approval guardrails, dead-letter recovery, and TLS 1.3 encryption.</p>
+            <div class="cap-tags">
+              <span class="tag">SOC2 Ready</span>
+              <span class="tag">RBAC Guardrails</span>
+              <span class="tag">Dead-Letter Queue</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Workflow Architecture Simulator -->
+    <section id="simulator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-left">
+            <div class="eyebrow">Live Execution Trace</div>
+            <h2 class="section-title">Inspect How Our Pipelines Handle Real Work &amp; Faults</h2>
+            <p class="section-desc">
+              Select a production workflow below and run a live trace. Toggle Fault Injection to watch how InventraWorks handles upstream timeouts without dropping a single transaction.
+            </p>
+          </div>
+        </div>
+
+        <div class="sim-panel">
+          <div class="sim-toolbar">
+            <div class="sim-tabs">
+              <button type="button" class="btn btn-ghost active" data-flow="sap_otc">SAP S/4HANA Order-to-Cash</button>
+              <button type="button" class="btn btn-ghost" data-flow="dynamics_inv">Dynamics 365 Inventory</button>
+              <button type="button" class="btn btn-ghost" data-flow="oracle_ap">Oracle AP 3-Way Match</button>
+              <button type="button" class="btn btn-ghost" data-flow="ai_intake">24/7 AI Lead Intake</button>
+            </div>
+            <div class="sim-actions">
+              <label class="toggle-label">
+                <input type="checkbox" id="sim-fault-toggle" />
+                <span>Simulate Upstream Fault</span>
+              </label>
+              <button type="button" class="btn btn-primary" id="sim-run-btn">Run Live Trace</button>
+            </div>
+          </div>
+
+          <div class="pipeline-stages">
+            <div class="pipe-node">
+              <div class="pipe-step-num">STAGE 01</div>
+              <div class="pipe-step-name">Ingest</div>
+              <div class="pipe-step-status">Waiting</div>
+            </div>
+            <div class="pipe-node">
+              <div class="pipe-step-num">STAGE 02</div>
+              <div class="pipe-step-name">Validate</div>
+              <div class="pipe-step-status">Waiting</div>
+            </div>
+            <div class="pipe-node">
+              <div class="pipe-step-num">STAGE 03</div>
+              <div class="pipe-step-name">Transform</div>
+              <div class="pipe-step-status">Waiting</div>
+            </div>
+            <div class="pipe-node">
+              <div class="pipe-step-num">STAGE 04</div>
+              <div class="pipe-step-name">Dispatch</div>
+              <div class="pipe-step-status">Waiting</div>
+            </div>
+            <div class="pipe-node">
+              <div class="pipe-step-num">STAGE 05</div>
+              <div class="pipe-step-name">Audit Seal</div>
+              <div class="pipe-step-status">Waiting</div>
+            </div>
+          </div>
+
+          <div class="sim-console-grid">
+            <div class="console-pane">
+              <div class="console-head">
+                <span>Execution Telemetry Log</span>
+                <span>STREAM // REAL-TIME</span>
+              </div>
+              <pre class="console-pre" id="sim-log-output"></pre>
+            </div>
+            <div class="console-pane">
+              <div class="console-head">
+                <span>Canonical Event Payload</span>
+                <span>JSON // IDEMPOTENT</span>
+              </div>
+              <pre class="console-pre" id="sim-payload-output"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive ROI & Payback Calculator -->
+    <section id="roi" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-left">
+            <div class="eyebrow">Quantified Economics</div>
+            <h2 class="section-title">Automation ROI &amp; Payback Estimator</h2>
+            <p class="section-desc">
+              Model your current manual operational drag to estimate annual hours reclaimed, error reduction, and payback timeline.
+            </p>
+          </div>
+        </div>
+
+        <div class="roi-grid">
+          <div class="roi-inputs">
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="roi-hours">Manual team hours per week on repetitive workflows</label>
+                <span class="val" id="roi-hours-val">85 hrs/wk</span>
+              </div>
+              <input type="range" id="roi-hours" class="precision-slider" min="10" max="400" step="5" value="85" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="roi-rate">Loaded hourly operational cost</label>
+                <span class="val" id="roi-rate-val">$52/hr</span>
+              </div>
+              <input type="range" id="roi-rate" class="precision-slider" min="25" max="150" step="1" value="52" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="roi-errors">Monthly rework, missed leads, or SLA leakage</label>
+                <span class="val" id="roi-errors-val">$4,500/mo</span>
+              </div>
+              <input type="range" id="roi-errors" class="precision-slider" min="0" max="30000" step="500" value="4500" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="roi-complexity">Estimated deployment tier</label>
+                <span class="val" id="roi-complexity-val">$18,000</span>
+              </div>
+              <input type="range" id="roi-complexity" class="precision-slider" min="5000" max="85000" step="1000" value="18000" />
+            </div>
+          </div>
+
+          <div class="roi-output">
+            <div class="roi-kpi-grid">
+              <div class="roi-kpi">
+                <div class="roi-kpi-label">Annual Hours Reclaimed</div>
+                <div class="roi-kpi-num" id="out-hours-saved">3,624 hrs</div>
+              </div>
+              <div class="roi-kpi">
+                <div class="roi-kpi-label">Gross Annual Value</div>
+                <div class="roi-kpi-num highlight" id="out-annual-savings">$234,368</div>
+              </div>
+              <div class="roi-kpi">
+                <div class="roi-kpi-label">Net Year-1 Gain</div>
+                <div class="roi-kpi-num" id="out-net-year1">$216,368</div>
+              </div>
+              <div class="roi-kpi">
+                <div class="roi-kpi-label">Estimated Payback</div>
+                <div class="roi-kpi-num highlight" id="out-payback">4 weeks</div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--text-secondary); margin-bottom:5px;">
+                  <span>Current Annual Manual Cost</span>
+                  <span class="mono" id="bar-manual-txt">$283,840/yr</span>
+                </div>
+                <div style="height:10px; background:var(--bg-void); border-radius:4px; overflow:hidden;">
+                  <div id="bar-manual" style="height:100%; width:100%; background:#647084; transition:width 0.25s ease;"></div>
+                </div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--text-secondary); margin-bottom:5px;">
+                  <span>Projected Reclaimed Savings</span>
+                  <span class="mono" id="bar-savings-txt">$234,368/yr</span>
+                </div>
+                <div style="height:10px; background:var(--bg-void); border-radius:4px; overflow:hidden;">
+                  <div id="bar-savings" style="height:100%; width:82%; background:var(--accent-emerald); transition:width 0.25s ease;"></div>
+                </div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--text-secondary); margin-bottom:5px;">
+                  <span>One-Time Engineering Investment</span>
+                  <span class="mono" id="bar-build-txt">$18,000</span>
+                </div>
+                <div style="height:10px; background:var(--bg-void); border-radius:4px; overflow:hidden;">
+                  <div id="bar-build" style="height:100%; width:10%; background:var(--accent-copper); transition:width 0.25s ease;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Integrations Matrix -->
+    <section id="integrations" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-left">
+            <div class="eyebrow">Connected Ecosystem</div>
+            <h2 class="section-title">Drop-In Compatibility With Your Existing Stack</h2>
+            <p class="section-desc">Filter supported enterprise systems, industrial protocols, and autonomous communication channels.</p>
+          </div>
+          <div class="filter-bar">
+            <button type="button" class="btn btn-ghost active" data-int-filter="all">All (16)</button>
+            <button type="button" class="btn btn-ghost" data-int-filter="erp">ERP &amp; Finance</button>
+            <button type="button" class="btn btn-ghost" data-int-filter="crm">CRM &amp; Ops</button>
+            <button type="button" class="btn btn-ghost" data-int-filter="industrial">Industrial &amp; IoT</button>
+            <button type="button" class="btn btn-ghost" data-int-filter="ai">AI &amp; Comms</button>
+          </div>
+        </div>
+
+        <div class="integrations-grid" id="integrations-grid"></div>
+      </div>
+    </section>
+
+    <!-- 4-Stage Delivery Methodology -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-left">
+            <div class="eyebrow">Execution Discipline</div>
+            <h2 class="section-title">From Process Bottleneck to Production in Weeks</h2>
+          </div>
+        </div>
+
+        <div class="process-grid">
+          <div class="process-step">
+            <div class="process-phase">PHASE 01 // DAYS 1–5</div>
+            <h3>Telemetry &amp; Workflow Audit</h3>
+            <p>We map your APIs, manual handoffs, ERP schemas, and physical bottlenecks into an exact ROI &amp; architecture blueprint.</p>
+          </div>
+          <div class="process-step">
+            <div class="process-phase">PHASE 02 // WEEKS 2–3</div>
+            <h3>Deterministic Core Build</h3>
+            <p>Engineers build idempotent connectors, exception-recovery queues, and AI routing agents against staging environments.</p>
+          </div>
+          <div class="process-step">
+            <div class="process-phase">PHASE 03 // WEEK 4</div>
+            <h3>Shadow Verification</h3>
+            <p>Live shadow runs validate 100% schema parity, security policies, and load resilience before switching production traffic.</p>
+          </div>
+          <div class="process-step">
+            <div class="process-phase">PHASE 04 // ONGOING</div>
+            <h3>24/7 Watchdog &amp; Scale</h3>
+            <p>Continuous SLA monitoring, automated dead-letter replay, and iterative expansion into your next department.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scope & Consultation Section -->
+    <section id="contact" class="section section-alt" style="border-bottom:none;">
+      <div class="container contact-layout">
+        <div>
+          <div class="eyebrow">Start an Engagement</div>
+          <h2 class="section-title">Scope Your Automation Architecture</h2>
+          <p class="section-desc" style="margin-bottom:24px;">
+            Tell us which systems or manual workflows are slowing your business down. We generate a technical scoping brief and schedule a direct engineering review—no generic sales deck.
+          </p>
+          <div style="display:flex; flex-direction:column; gap:12px; font-size:0.9rem; color:var(--text-secondary);">
+            <div><strong style="color:var(--text-primary);">Domain:</strong> <span class="mono">inventraworks.com</span></div>
+            <div><strong style="color:var(--text-primary);">Coverage:</strong> Manufacturing, Logistics, Finance, Healthcare, Retail, &amp; B2B Ops</div>
+            <div><strong style="color:var(--text-primary);">Security:</strong> Zero-trust execution, isolated tenant keys, full auditability</div>
+          </div>
+        </div>
+
+        <form id="scope-form" class="contact-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-company">Company Name</label>
+              <input id="f-company" type="text" placeholder="e.g. Meridian Logistics" required />
+            </div>
+            <div class="field">
+              <label for="f-email">Work Email</label>
+              <input id="f-email" type="email" placeholder="ops@company.com" required />
+            </div>
+            <div class="field">
+              <label for="f-sector">Primary Sector</label>
+              <select id="f-sector">
+                <option>Manufacturing &amp; Robotics</option>
+                <option>Supply Chain &amp; Logistics</option>
+                <option>Enterprise ERP / Finance</option>
+                <option>Healthcare &amp; Client Intake</option>
+                <option>Retail &amp; E-Commerce</option>
+                <option>Multi-Sector / Custom</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-stack">Core Stack</label>
+              <input id="f-stack" type="text" placeholder="SAP S/4HANA, Dynamics, Oracle, Shopify..." />
+            </div>
+            <div class="field full">
+              <label for="f-goal">Primary Bottleneck to Automate</label>
+              <textarea id="f-goal" rows="3" placeholder="Describe the workflow, volume, or systems you want connected..." required></textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Generate Technical Scope Brief</button>
+          <div id="brief-output" class="brief-output"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 <strong style="color:var(--text-primary);">InventraWorks</strong> (<span class="mono">inventraworks.com</span>). Precision Business &amp; Industrial Automation.</div>
+      <div class="mono" style="font-size:0.74rem;">SAP &bull; MICROSOFT DYNAMICS &bull; ORACLE &bull; INDUSTRIAL ROBOTICS &bull; AI OPS</div>
+    </div>
+  </footer>
+
+  <!-- Local Three.js + App Scripts (works cleanly over both HTTP and file://) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script src="vendor/GLTFExporter.js"></script>
+  <script src="js/scenes3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
