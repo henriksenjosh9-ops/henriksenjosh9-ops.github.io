@@ -1,8 +1,9 @@
 "use strict";
 const examples=[
-  {name:"Dispatch",key:"dispatch",icon:"map",prompt:"Assign service calls to crews, update routes and collect signed visit reports.",guide:"Send a crew, close the central bridge to test a detour, then sign off on the visit.",text:"A dispatcher closes the central bridge, sends a crew along the new route, then records the visit and signs a service report."},
+  {name:"Dispatch",key:"dispatch",icon:"map",prompt:"Assign service calls to crews, update routes and collect signed visit reports.",guide:"Close the bridge to reroute a crew. Dispatch a van, follow its trip, then sign off on the visit.",text:"A dispatcher closes the central bridge, sends a crew along the new route, then records the visit and signs a service report."},
   {name:"Service inbox",key:"inbox",icon:"mail",prompt:"Convert service emails into dispatch tickets and editable customer replies.",guide:"Open a request or paste a sample message. Review the extracted details, edit the reply and create a dispatch ticket.",text:"A service email becomes a work order. The dispatcher reviews the customer reply and sends the job to the map."},
-  {name:"Automations",key:"rules",icon:"branch",prompt:"Connect our inbox to dispatch using editable routing rules, duplicate checks and a review queue.",guide:"Choose what should trigger a dispatch. Preview both branches, then run your rules against the inbox.",text:"An operator changes the routing rules, previews the affected requests and creates jobs in one batch. A second run skips duplicates."}
+  {name:"Automations",key:"rules",icon:"branch",prompt:"Connect our inbox to dispatch using editable routing rules, duplicate checks and a review queue.",guide:"Choose what should trigger a dispatch. Preview both branches, then run your rules against the inbox.",text:"An operator changes the routing rules, previews the affected requests and creates jobs in one batch. A second run skips duplicates."},
+  {name:"Day planner",key:"routes",icon:"book",prompt:"Plan field visits around time windows and export a dispatch calendar.",guide:"Import a sample file or use your own CSV. Adjust time windows and save a calendar for the team.",text:"Import six service requests, review the assignments, then download a calendar and apply the schedule to the dispatch map."}
 ];
 let selected=0;
 (()=>{
@@ -46,12 +47,12 @@ let selected=0;
     const type=/freezer|cooling|hvac|air condition|refrigerat/i.test(body)?0:/light|electric|outlet|power/i.test(body)?1:/plumb|leak|pipe|sink|drain/i.test(body)?2:3;
     const urgent=Number(/\b(urgent|asap|emergency|immediately|outage)\b/i.test(body.replace(/not urgent|non[- ]urgent/ig,"")));
     const contact=body.match(/^from:\s*([^<\n]+)/im)?.[1]?.trim()||"";
-    return {body,site,email,district,type,urgent,contact,subject:subject||types[type]+" request",job:null,draft:""};
+    return {body,site,email,district,type,urgent,contact,subject:subject||types[type]+" request",job:null,draft:null};
   }
   function reply(m){
     return "Hello "+(m.contact?.split(" ")[0]||"there")+",\n\nWe received your "+types[m.type].toLowerCase()+" request for "+(m.site||"your site")+". "+(m.urgent?"We’ve flagged it for urgent review. ":"")+"We’ll confirm the arrival window with you before the visit.\n\nFieldwork Service";
   }
-  let jobs,crews,mail,jobId,mailId,closed,filter,activity,rules,preview,ride,noticeTimer,pointMode;
+  let jobs,crews,mail,jobId,mailId,closed,filter,activity,rules,preview,rides,noticeTimer,pointMode;
   const job=()=>jobs.find(j=>j.id===jobId);
   const fresh=()=>{
     jobs=[
@@ -65,7 +66,7 @@ let selected=0;
     mail=samples.map(([,title,body],i)=>({...parse(body,title),number:201+i}));
     jobId=1042;mailId=0;closed=false;filter="All";activity=[];pointMode=false;
     rules={field:0,value:"Urgent",yes:0,no:3,keyword:""};
-    preview=null;ride=null;
+    preview=null;rides=new Map();
   };
   fresh();
   function note(text){
@@ -88,7 +89,7 @@ let selected=0;
     $("utility").innerHTML=[["history","Activity log"],["undo","Reset demo"],["expand",workspace.classList.contains("large")?"Exit expanded view":"Expand workspace"]].map(([key,label])=>'<button data-do="'+key+'" aria-label="'+label+'" title="'+label+'">'+icon(key)+'</button>').join("");
   }
   function show(index,update=true){
-    selected=index;pointMode=false;
+    FieldMap.disconnect();selected=index;pointMode=false;
     if(update && workspace.getBoundingClientRect().top < -60) workspace.scrollIntoView({block:"start"});
     if(workspace.classList.contains("large"))workspace.scrollTop=0;
     if(update&&location.protocol!=="file:")history.replaceState(null,"","#"+examples[index].key);
@@ -96,7 +97,7 @@ let selected=0;
     controls();render();
   }
   function render(){
-    [dispatch,inbox,builder][selected]();
+    [dispatch,inbox,builder,planner][selected]();
   }
   function status(j){return j.state==="Open"?(j.urgent?"Urgent":"Scheduled"):j.state}
   const tag=(text,tone="")=>'<span class="tag '+tone+'">'+esc(text)+'</span>';
@@ -105,79 +106,116 @@ let selected=0;
   function routeFor(j,i=j.crew){return City.path(crews[i],j.node,closed)}
   function routeLine(points){return "M"+points.map(City.point).join("L")}
   function drawMap(j){
-    const journey=routeFor(j), points=routeLine(journey.route);
-    const color=colors[j.crew];
-    const onTrip=ride?.id===j.id;
-    const drawing=onTrip?ride.path:points;
-    const overlay=jobs.filter(k=>k.id!==j.id&&k.state!=="Closed").concat(j);
-    const pins=overlay.map(k=>{
-      const [x,y]=City.nodes[k.node], active=k===j;
-      return '<g class="stop" data-job="'+k.id+'" transform="translate('+x+' '+y+')">'+
-        (active?'<circle r="28" fill="'+color+'" opacity=".16"/>':"")+
-        '<path d="M0 2Q-18-13-18-24a18 18 0 0 1 36 0Q18-13 0 2Z" fill="'+(active?color:"#1c273c")+'" stroke="white" stroke-width="2.5"/>'+
-        '<text y="-19" font-size="14" fill="white" font-weight="700" text-anchor="middle">'+(k.id-1041)+'</text></g>';
+    const trips=[...rides.values()];
+    const stops=[j,...jobs.filter(k=>k!==j && k.state!=="Closed")];
+    const active=rides.get(j.id), plan=routeFor(j);
+    const routes=trips.filter(t=>t!==active).map(t=>({crew:t.crew,path:t.path,primary:false}));
+    if(active||j.state==="Open")routes.push({crew:j.crew,path:active?.path||routeLine(plan.route),primary:true});
+    const lines=routes.map(r=>'<path class="route-border" d="'+r.path+'"/><path '+(r.primary?'id="road"':'class="other-route"')+' d="'+r.path+'" stroke="'+colors[r.crew]+'"/>').join("");
+    const pins=stops.map(k=>{
+      const chosen=k===j;
+      return '<g class="map-symbol stop" data-job="'+k.id+'" data-node="'+k.node+'" aria-label="'+esc(k.site)+'"><title>'+esc(k.site)+'</title>'+
+        (chosen?'<circle r="24" fill="'+colors[k.crew]+'" opacity=".15"/>':"")+
+        '<path d="M0 22Q-16 10-16 0a16 16 0 0 1 32 0Q16 10 0 22Z" fill="'+(chosen?colors[k.crew]:"#192b46")+'" stroke="white" stroke-width="2"/>'+
+        '<text y="4.5" font-size="13" fill="white" font-weight="700" text-anchor="middle">'+(k.id-1041)+'</text></g>';
     }).join("");
     const vans=crews.map((k,i)=>{
-      if(ride?.crew===i||k===j.node)return "";
-      return '<g transform="translate('+City.point(k)+')"><circle r="19" fill="'+colors[i]+'" stroke="white" stroke-width="3"/><text fill="white" text-anchor="middle" y="5" font-size="13" font-weight="680">'+initials(i)+'</text></g>';
+      if(trips.some(t=>t.crew===i))return "";
+      return '<g class="map-symbol crew-pin" data-node="'+k+'"><title>'+crewNames[i]+'</title><circle r="16" fill="'+colors[i]+'" stroke="white" stroke-width="2.5"/><text fill="white" text-anchor="middle" y="4" font-size="11" font-weight="700">'+initials(i)+'</text></g>';
     }).join("");
-    return '<div class="map-area"><svg id="streets" viewBox="0 0 900 490" preserveAspectRatio="none" aria-label="Fictional city map with work orders and selected route">'+City.background+
-      (closed?'<path d="M'+City.point(87)+'L'+City.point(88)+'" stroke="#d75235" stroke-width="8" stroke-dasharray="8 4"/><circle cx="475" cy="252" r="12" fill="#d75235"/><path d="M469 252h12" stroke="white" stroke-width="4"/>':"")+
-      (j.state==="Open"||onTrip?'<path d="'+drawing+'" fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="round"/><path id="road" d="'+drawing+'" fill="none" stroke="'+color+'" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>':"")+
-      pins+vans+'<g id="van" visibility="'+(onTrip?"visible":"hidden")+'"><circle r="22" fill="#132245" stroke="white" stroke-width="3"/><path transform="translate(-13,-14) scale(1.1)" d="'+icons.truck+'" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/></g></svg>'+
-      '<div class="map-tools">'+button("bridge",closed?"Reopen bridge":"Close central bridge",closed?"caution":"", "detour")+button("pin",pointMode?"Cancel placement":"Place job",pointMode?"primary":"","pin")+'</div>'+
-      (pointMode?'<span class="pin-help">Choose a street on the map</span>':'')+'</div>';
+    const vehicles=trips.map(t=>'<g id="van-'+t.id+'" class="van"><circle r="18" fill="'+colors[t.crew]+'" stroke="white" stroke-width="2.5"/><path transform="translate(-11,-12)" d="'+icons.truck+'" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/></g>').join("");
+    const mapButton=(id,title,shape)=>'<button id="'+id+'" aria-label="'+title+'" title="'+title+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shape+'"/></svg></button>';
+    const tool=pointMode?button("pin","Cancel","primary","close"):button("pin","Place job","","pin");
+    return '<div class="map-tools">'+(pointMode?'<strong>Tap a street</strong>':button("bridge",closed?"Reopen bridge":"Close bridge",closed?"caution":"", "detour"))+tool+
+      '<div class="zoom">'+mapButton("farther","Zoom out","M5 12h14")+mapButton("closer","Zoom in","M5 12h14M12 5v14")+mapButton("fit-map","Fit all stops","M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M9 12h6m-3-3v6")+'</div></div>'+
+      '<div class="map-area"><svg id="streets" tabindex="0" aria-label="Fictional city. Use plus and minus to zoom, arrows to pan, Home to fit. Select stops from Work orders.">'+
+      '<g id="street-grid">'+City.background+'<g class="routes">'+lines+
+      (closed?'<path class="closed-road" d="'+routeLine(City.crossing)+'"/>':"")+'</g></g>'+
+      '<g id="places"></g><g id="leaders"></g>'+
+      (closed?'<g id="barrier"><circle r="11" fill="#d75235" stroke="white" stroke-width="2"/><path d="M-5 0h10" stroke="white" stroke-width="3"/></g>':"")+
+      pins+vans+vehicles+'</svg></div>';
   }
-  function dispatch(){
-    const j=job(), moving=j.state==="En route";
+  function picker(records,key,index,label){
+    return '<select class="record-picker" aria-label="'+label+'" data-picker="'+key+'">'+records.map((r,i)=>
+      '<option value="'+(key==="job"?r.id:i)+'" '+((key==="job"?r.id:i)===index?'selected':'')+'>'+esc((key==="job"?"#"+r.id:"REQ-"+r.number)+" · "+(r.site||"New request")+" · "+(key==="job"?status(r):r.job?"Booked":r.urgent?"Urgent":"New"))+'</option>').join("")+'</select>';
+  }
+  screen.addEventListener("change",e=>{
+    if(e.target.dataset.picker==="job"){jobId=+e.target.value;pointMode=false;dispatch()}
+    if(e.target.dataset.picker==="mail"){mailId=+e.target.value;inbox()}
+  });
+  function dispatch(keep=false){
+    const focus=screen.contains(document.activeElement)?document.activeElement.dataset.do:null;
+    const j=job(),moving=j.state==="En route";
     const list=jobs.filter(k=>filter==="All"||(filter==="Open"?k.state!=="Closed":k.state==="Closed"));
     const eta=routeFor(j).minutes;
+    const busy=jobs.find(k=>k.crew===j.crew&&k!==j&&["En route","On site"].includes(k.state));
+    const travel=j.state==="Open"?(busy?"Crew busy":eta+" min drive"):moving?'<span id="eta"></span>':status(j);
+    const keys=crewNames.map((name,i)=>{
+      const assigned=jobs.find(k=>k.crew===i&&["En route","On site"].includes(k.state));
+      const state=assigned?assigned.state:"Available";
+      return '<button data-track="'+i+'" title="'+name+' · '+state+'" aria-label="'+name+' · '+state+'"><i style="background:'+colors[i]+'">'+initials(i)+'</i>'+name.split(" ")[0]+'<small>'+state+'</small></button>';
+    }).join("");
     screen.innerHTML='<div class="desk"><aside><div class="aside-head"><strong>Work orders</strong>'+button("new","Add","small","plus")+'</div>'+
       '<div class="filters">'+["All","Open","Closed"].map(f=>'<button data-filter="'+f+'" aria-pressed="'+(filter===f)+'">'+f+'</button>').join("")+'</div>'+
-      '<div class="queue">'+(list.map(k=>'<button class="ticket" data-job="'+k.id+'" aria-pressed="'+(k.id===j.id)+'"><span><small>#'+k.id+'</small>'+jobTag(k)+'</span><b>'+esc(k.site)+'</b><small>'+esc(k.subject)+'</small></button>').join("")||'<p>No work orders here yet.</p>')+'</div></aside>'+
-      '<div class="dispatch-body">'+drawMap(j)+'<div class="dispatch-bottom"><div class="work-title"><div><small>WORK ORDER #'+j.id+'</small><h3>'+esc(j.site)+'</h3></div>'+jobTag(j)+'</div>'+
-      '<p>'+esc(j.subject)+' · '+esc(crewNames[j.crew])+(j.state==="Open"?" · "+eta+" min drive":moving?" · Traveling to site":"")+'</p>'+
-      '<div class="buttons">'+(j.state==="Open"?button("send","Dispatch crew","primary","truck")+button("assign","Change crew")+button("detail","Details"):
+      picker(list,"job",j.id,"Select work order")+'<div class="queue">'+list.map(k=>'<button class="ticket" data-job="'+k.id+'" aria-pressed="'+(k.id===j.id)+'"><i class="number">'+(k.id-1041)+'</i><span><small>#'+k.id+'</small>'+jobTag(k)+'</span><b>'+esc(k.site)+'</b><small>'+esc(k.subject)+'</small></button>').join("")+'</div></aside>'+
+      '<div class="dispatch-body">'+drawMap(j)+'<div class="roster">'+keys+'</div>'+
+      '<div class="dispatch-bottom"><div class="work-title"><div><small>WORK ORDER #'+j.id+'</small><h3>'+esc(j.site)+'</h3></div>'+jobTag(j)+'</div>'+
+      '<p>'+(j.visit?esc(j.visit)+' · ':'')+esc(j.subject)+' · '+crewNames[j.crew]+' · '+travel+'</p>'+
+      '<div class="buttons">'+(j.state==="Open"?button("send",busy?"Crew busy":"Dispatch crew","primary","truck")+button("assign","Change crew")+button("detail","Details"):
       moving?button("arrive","Skip to arrival","primary")+button("detail","Details"):
       j.state==="On site"?button("finish","Complete visit","primary","check")+button("detail","Details"):button("report","Download report","primary","down")+button("detail","Details"))+'</div></div></div></div>';
     const chosen=screen.querySelector('.ticket[aria-pressed="true"]');
     if(chosen){
       const q=chosen.parentElement;
-      q.scrollTop=chosen.offsetTop-q.offsetTop-28;
-      q.scrollLeft=chosen.offsetLeft-q.offsetLeft-6;
+      q.scrollTop=chosen.offsetTop-15;
+      q.scrollLeft=chosen.offsetLeft-10;
     }
-    if(onTripVisible())moveVan();
+    const trips=[...rides.values()];
+    const fit=[...crews,...jobs.filter(k=>k.state!=="Closed"||k===j).map(k=>k.node),...trips.flatMap(t=>t.route)];
+    FieldMap.mount({fit,closed,trips,keep});
+    for(const t of trips)moveVan(t);
+    if(focus)screen.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
   }
-  function onTripVisible(){return ride&&selected===0&&ride.id===jobId}
-  function moveVan(){
-    const road=$("road");
-    if(!road)return;
-    const pt=road.getPointAtLength(road.getTotalLength()*Math.min(1,(performance.now()-ride.start)/ride.duration));
-    $("van").setAttribute("transform","translate("+pt.x+" "+pt.y+")");
+  function moveVan(t){
+    const elapsed=Math.min(1,Math.max(0,(performance.now()-t.start)/t.duration));
+    let remaining=t.distance*elapsed;
+    t.xy=City.nodes[t.route.at(-1)];
+    for(let i=1;i<t.route.length;i++){
+      const a=City.nodes[t.route[i-1]],b=City.nodes[t.route[i]];
+      const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      if(remaining<=length){
+        t.xy=a.map((v,k)=>v+(b[k]-v)*remaining/length);
+        break;
+      }
+      remaining-=length;
+    }
+    FieldMap.translateRide(t.id,t.xy);
+    if(jobId===t.id&&$("eta"))$("eta").textContent=Math.ceil(t.minutes*(1-elapsed))+" min remaining";
   }
-  function drive(){
-    if(!ride)return;
-    if(performance.now()-ride.start>=ride.duration){arrive();return}
-    if(onTripVisible())moveVan();
-    ride.frame=requestAnimationFrame(drive);
+  function drive(t){
+    if(!rides.has(t.id))return;
+    if(performance.now()-t.start>=t.duration){arrive(t.id);return}
+    if(selected===0)moveVan(t);
+    t.frame=requestAnimationFrame(()=>drive(t));
   }
-  function arrive(){
-    if(!ride)return;
-    cancelAnimationFrame(ride.frame);
-    const j=jobs.find(k=>k.id===ride.id);
+  function arrive(id=jobId){
+    const trip=rides.get(id);
+    if(!trip)return;
+    cancelAnimationFrame(trip.frame);
+    const j=jobs.find(k=>k.id===id);
     j.state="On site";preview=null;crews[j.crew]=j.node;
-    ride=null;log(crewNames[j.crew]+" arrived at "+j.site+".");
-    if(selected===0)dispatch();else if(selected===2)decisions();
+    rides.delete(id);log(crewNames[j.crew]+" arrived at "+j.site+".");
+    if(selected===0)dispatch(true);else if(selected===2)decisions();else if(selected===3)planner();
   }
   function send(){
     const j=job();
-    if(ride){jobId=ride.id;filter="All";dispatch();note("Finish the active drive before starting another.");return}
-    const busy=jobs.find(k=>k.crew===j.crew&&k.state==="On site");
-    if(busy){note(crewNames[j.crew]+" is on site at "+busy.site+". Choose a different crew.");return}
+    const busy=jobs.find(k=>k.crew===j.crew&&["On site","En route"].includes(k.state));
+    if(busy){note(crewNames[j.crew]+" is "+busy.state.toLowerCase()+" for "+busy.site+". Choose a different crew.");return}
     const plan=routeFor(j);
     j.state="En route";j.minutes=plan.minutes;preview=null;
-    ride={id:j.id,crew:j.crew,path:routeLine(plan.route),start:performance.now(),duration:matchMedia("(prefers-reduced-motion: reduce)").matches?1:Math.min(7500,3000+plan.minutes*140)};
-    log("Dispatched "+crewNames[j.crew]+" to "+j.site+".");dispatch();drive();
+    const trip={...plan,id:j.id,crew:j.crew,xy:City.nodes[crews[j.crew]],path:routeLine(plan.route),start:performance.now(),duration:matchMedia("(prefers-reduced-motion: reduce)").matches?1:Math.min(7500,3000+plan.minutes*140)};
+    rides.set(j.id,trip);
+    log("Dispatched "+crewNames[j.crew]+" to "+j.site+".");dispatch();drive(trip);
   }
   function addJob(record){
     const created={...record,id:1042+jobs.length,state:"Open"};
@@ -195,11 +233,11 @@ let selected=0;
       panel.close();pointMode=false;filter="All";dispatch();log("Created work order #"+jobId+".");
     };
   }
-  function assign(){
+  function assign(suggested){
     const j=job();
     panelFor("Assign a crew",'<p>Travel times use the current road closures.</p>'+crewNames.map((name,i)=>{
       const busy=jobs.some(k=>k.crew===i&&["En route","On site"].includes(k.state));
-      return '<button class="crew" data-crew="'+i+'" '+(busy?'disabled':'')+'><b style="background:'+colors[i]+'">'+initials(i)+'</b>'+name+'<span>'+(busy?"Busy":routeFor(j,i).minutes+" min")+'</span></button>';
+      return '<button class="crew" aria-current="'+(i===(suggested??j.crew)) +'" data-crew="'+i+'" '+(busy?'disabled':'')+'><b style="background:'+colors[i]+'">'+initials(i)+'</b>'+name+'<span>'+(busy?"Busy":routeFor(j,i).minutes+" min")+'</span></button>';
     }).join(""));
   }
   function complete(){
@@ -228,10 +266,10 @@ let selected=0;
     const m=mail[mailId];
     const field=(label,key)=>'<label>'+label+'<input data-key="'+key+'" maxlength="64" value="'+esc(m[key])+'"></label>';
     const select=(label,key,list)=>'<label>'+label+'<select data-key="'+key+'">'+(key==="district"?'<option value="-1">Choose district</option>':'')+options(list,m[key])+'</select></label>';
-    screen.innerHTML='<div class="maildesk"><aside><div class="aside-head"><strong>Requests</strong>'+button("compose","New","small","plus")+'</div><div class="queue">'+
+    screen.innerHTML='<div class="maildesk"><aside><div class="aside-head"><strong>Requests</strong>'+button("compose","New","small","plus")+'</div>'+picker(mail,"mail",mailId,"Select request")+'<div class="queue">'+
       mail.map((r,i)=>'<button class="ticket" data-mail="'+i+'" aria-pressed="'+(i===mailId)+'"><span><small>REQ-'+r.number+'</small>'+tag(r.job?"Booked":r.urgent?"Urgent":"New",r.job?"green":r.urgent?"red":"")+'</span><b>'+esc(r.site||"New request")+'</b><small>'+esc(r.subject)+'</small></button>').join("")+
       '</div></aside><div class="message"><small>INCOMING EMAIL</small><h3>'+esc(m.subject)+'</h3><p class="letter">'+esc(m.body)+'</p><div class="divider"></div>'+
-      '<label>Customer reply · draft<textarea rows="6" id="reply" maxlength="1500">'+esc(m.draft||reply(m))+'</textarea></label><div class="buttons">'+button("draft","Save email draft","outline","down")+button("regen","Regenerate","small")+'</div></div>'+
+      '<label>Customer reply · draft<textarea rows="6" id="reply" maxlength="1500">'+esc(m.draft??reply(m))+'</textarea></label><div class="buttons">'+button("draft","Save email draft","outline","down")+button("regen","Regenerate","small")+'</div></div>'+
       '<div class="extract"><small>RULE-BASED EXTRACTION</small><h3>Work order</h3><div class="formgrid">'+
       field("Customer","site")+field("Email","email")+select("District","district",districts)+select("Service","type",types)+select("Priority","urgent",priority)+
       '<label>Assign crew<select id="owner">'+options(crewNames,m.crew??m.type%3)+'</select></label></div>'+
@@ -243,8 +281,9 @@ let selected=0;
     screen.querySelectorAll("[data-key]").forEach(control=>control.oninput=()=>{
       m[control.dataset.key]=control.tagName==="SELECT"?+control.value:control.value;
       preview=null;
-      if(!m.draft)$("reply").value=reply(m);
+      if(m.draft===null)$("reply").value=reply(m);
       screen.querySelector('[data-mail][aria-pressed="true"] b').textContent=m.site||"New request";
+      screen.querySelector('.record-picker').options[mailId].textContent="REQ-"+m.number+" · "+(m.site||"New request")+" · "+(m.urgent?"Urgent":"New");
       screen.querySelector('[data-mail][aria-pressed="true"] .tag').outerHTML=tag(m.urgent?"Urgent":"New",m.urgent?"red":"");
     });
     const t=screen.querySelector('[data-mail][aria-pressed="true"]');
@@ -264,7 +303,7 @@ let selected=0;
     if(m.job||!m.site.trim()||m.district<0)return;
     m.crew=crew;
     m.job=addJob({site:m.site,subject:m.subject===types[m.type]+" request"?m.subject:types[m.type]+" · "+m.subject,node:locations[m.district],crew,urgent:m.urgent,body:m.body}).id;
-    m.draft=m.draft||reply(m);
+    m.draft=m.draft??reply(m);
     preview=null;
   }
   function saveDraft(){
@@ -276,15 +315,16 @@ let selected=0;
   const conditions=["Priority is","Service is","District is","Message contains"];
   const values=[priority,types,districts];
   const actions=[...crewNames,"Hold for review","Nearest free crew"];
-  function evaluate(m){
+  function evaluate(m,claimed){
     if(m.job)return {outcome:"Already booked",crew:-1};
     if(!m.site.trim()||m.district<0)return {outcome:"Missing details",crew:-1};
     const match=rules.field===3?m.body.toLowerCase().includes(rules.value.trim().toLowerCase()):[priority[m.urgent],types[m.type],districts[m.district]][rules.field]===rules.value;
     let crew=match?rules.yes:rules.no;
     if(crew===4){
-      const free=crews.map((_,i)=>i).filter(i=>!jobs.some(j=>j.crew===i&&["En route","On site"].includes(j.state)));
+      const free=crews.map((_,i)=>i).filter(i=>!claimed.has(i)&&!jobs.some(j=>j.crew===i&&["En route","On site"].includes(j.state)));
       free.sort((a,b)=>City.path(crews[a],locations[m.district],closed).distance-City.path(crews[b],locations[m.district],closed).distance);
       crew=free[0]??3;
+      if(crew!==3)claimed.add(crew);
     }
     return {match,crew:crew===3?-1:crew,outcome:actions[crew]};
   }
@@ -295,7 +335,7 @@ let selected=0;
       (rules.field===3?'<input aria-label="Search phrase" id="match" maxlength="50" value="'+esc(rules.value)+'" placeholder="Keyword">':'<select aria-label="Match value" id="match">'+options(values[rules.field],values[rules.field].indexOf(rules.value))+'</select>')+'</div></div>'+
       '<div class="fork"></div><div class="branches">'+branch("yes","MATCH")+branch("no","OTHERWISE")+'</div></div>'+
       '<div class="buttons">'+button("test","Preview rules","primary","bolt")+button("preset","Load preset","outline")+'</div></div>'+
-      '<div class="results"><small>DISPATCH RULES</small><h3>Run on the inbox</h3><p>Preview assignments first. Each booked request creates one map job and a reply draft.</p>'+
+      '<div class="results"><small>DISPATCH RULES</small><h3>Run on the inbox</h3><p id="prediction" role="status"></p>'+
       '<div id="decisions"></div><div class="buttons">'+button("apply","Create jobs","primary")+button("downloadRules","Export rules","outline","down")+'</div></div></div>';
     $("condition").onchange=e=>{rules.field=+e.target.value;rules.value=values[rules.field]?.[0]||"leak";preview=null;builder();$("match").focus()};
     $("match").oninput=e=>{rules.value=rules.field===3?e.target.value:values[rules.field][+e.target.value];preview=null;decisions()};
@@ -305,20 +345,32 @@ let selected=0;
   function decisions(){
     $("decisions").innerHTML=mail.map((m,i)=>{
       const r=preview?.[i];
-      return '<button data-openmail="'+i+'"><span>'+esc(m.site||"Missing customer")+'<small>'+types[m.type]+' · '+priority[m.urgent]+'</small></span>'+
+      const reason=r?.match===true?"Matched":r?.match===false?"Otherwise":types[m.type];
+      return '<button data-openmail="'+i+'"><span>'+esc(m.site||"Missing customer")+'<small>'+reason+' · '+priority[m.urgent]+'</small></span>'+
         (r?tag(r.outcome,r.crew>=0?"green":""):tag(m.job?"Booked":"Waiting"))+'</button>';
     }).join("");
     const n=preview?.filter(r=>r.crew>=0).length;
+    for (const [key,match] of [["yes",true],["no",false]]){
+      const branch=screen.querySelector("."+key+" small");
+      const label=match?"MATCH":"OTHERWISE";
+      const count=preview?.filter(r=>r.match===match).length;
+      branch.textContent=preview?label+" · "+count:label;
+    }
+    $("prediction").textContent=preview?
+      (n+" ready · "+preview.filter(r=>r.crew<0&&r.outcome!=="Already booked").length+" for review · "+preview.filter(r=>r.outcome==="Already booked").length+" already booked"):
+      "Preview assignments first. Each booked request creates one map job and a reply draft.";
     const apply=screen.querySelector('[data-do="apply"]');
     apply.disabled=!n;apply.textContent=n?"Create "+n+(n===1?" job":" jobs"):"Create jobs";
   }
   function testRules(){
     if(!rules.value.trim()){note("Enter a phrase to match.");return}
-    preview=mail.map(evaluate);decisions();
+    // Nearest-free assignments consume a crew once per batch. Named crews can queue work.
+    const claimed=new Set();
+    preview=mail.map(m=>evaluate(m,claimed));decisions();
     const blueprint=screen.querySelector(".blueprint");
     blueprint.classList.remove("running");void blueprint.offsetWidth;blueprint.classList.add("running");
     if(!preview.some(x=>x.crew>=0))note("No new assignments. Booked requests are skipped.");
-    if(innerWidth<=760)$("decisions").scrollIntoView({block:"center"});
+    if(innerWidth<=800)$("decisions").scrollIntoView({block:"center"});
   }
   function applyRules(){
     if(!preview)return;
@@ -331,23 +383,151 @@ let selected=0;
     if(!count)return;
     filter="All";jobId=first;show(0);log("Created "+count+" work order"+(count===1?"":"s")+" and saved the reply drafts.");
   }
+  const sampleCalls=`id,customer,district,service,minutes,priority,earliest,finish_by
+S-771,Harbor Dental,East Bank,Check compressor,45,Urgent,09:00,10:30
+S-772,Cedar Books,Midtown,Repair entry lights,60,Standard,10:00,14:00
+S-773,Cloud Bakery,West End,Service oven,75,Urgent,08:00,10:30
+S-774,Elm Gallery,South Park,Inspect water line,30,Standard,13:00,16:30
+S-775,Fox Studios,North Hill,Install thermostat,45,Standard,11:00,14:30
+S-776,"Oak, Ink & Paper",Lake District,Replace filter,45,Standard,09:00,12:00`;
+  let date="",schedule,records;
+  function tomorrow(){
+    const d=new Date();d.setDate(d.getDate()+1);
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  }
+  function planner(){
+    date=date||tomorrow();
+    schedule=Schedule.plan(jobs,crews,closed);
+    const time=Schedule.time;
+    const cols=schedule.routes.map(r=>
+      '<section class="itinerary" style="--crew:'+colors[r.crew]+'">'+
+        '<div class="person"><i>'+initials(r.crew)+'</i><div><b>'+crewNames[r.crew]+'</b><small>'+(r.busy?"On a service call":r.items.length+(r.items.length===1?" visit · ":" visits · ")+r.drive+" min driving")+'</small></div></div>'+
+        '<div class="visits">'+(r.items.map(j=>
+          '<button class="visit" data-visit="'+j.id+'"><span><b>'+time(j.start)+' – '+time(j.finish)+'</b>'+tag(j.urgent?"Urgent":j.leg+" min drive",j.urgent?"red":"")+'</span><strong>'+esc(j.site)+'</strong><small>'+esc(j.subject)+'</small></button>'
+        ).join("")||'<p>'+(r.busy?"Finish the current visit to free this crew.":"No visits assigned.")+'</p>')+'</div></section>').join("");
+    const held=schedule.held.map(j=>'<button data-visit="'+j.id+'">'+esc(j.site)+' ↗</button>').join("");
+    screen.innerHTML='<div class="plan-view"><div class="plan-head"><div><small>SHIFT · 08:00 – 17:00</small><h3>Day planner</h3></div>'+
+      '<div class="buttons"><input type="date" min="2000-01-01" max="2099-12-31" aria-label="Schedule date" id="day" value="'+date+'">'+button("import","Import CSV","outline","plus")+'</div></div>'+
+      '<p>Open a visit to change the crew or time window. Routes adjust to travel time and bridge closures.</p>'+
+      '<div class="itineraries">'+cols+'</div>'+
+      (held?'<div class="conflicts"><b>Needs review</b> '+held+'</div>':'')+
+      '<div class="plan-actions"><div><strong>'+schedule.count+' scheduled</strong><small> · '+schedule.held.length+' need review</small></div><div class="buttons">'+button("csvPlan","CSV","outline","down")+button("calendar","Calendar","outline","down")+button("publishPlan","Apply to dispatch","primary","arrow")+'</div></div></div>';
+    $("day").onchange=()=>{
+      if(!$("day").checkValidity()||!$("day").value){$("day").value=date;return}
+      date=$("day").value;
+    };
+    for(const key of ["calendar","publishPlan"])screen.querySelector('[data-do="'+key+'"]').disabled=!schedule.count;
+  }
+  function visit(id){
+    const j=jobs.find(k=>k.id===id);
+    const proposed=schedule.routes.flatMap(r=>r.items).find(k=>k.id===id);
+    panelFor("Visit preferences",'<h3>'+esc(j.site)+'</h3><p>'+esc(j.subject)+'</p><p>'+(proposed?crewNames[proposed.crew]+' · '+proposed.leg+' min drive':"No slot fits. Widen the window or choose another crew.")+'</p>'+
+      '<form id="prefs"><label>Technician<select name="lock">'+options(["Best available",...crewNames],j.lock==null?0:j.lock+1)+'</select></label>'+
+      '<label>Service duration in minutes<input required type="number" name="duration" min="5" max="480" value="'+(j.duration??60)+'"></label>'+
+      '<div class="hours"><label>Earliest arrival<input name="earliest" type="time" required min="08:00" max="17:00" value="'+Schedule.time(j.earliest??480)+'"></label>'+
+      '<label>Finish by<input name="deadline" type="time" required min="08:00" max="17:00" value="'+Schedule.time(j.deadline??(j.urgent?720:1020))+'"></label></div>'+
+      '<p id="pref-error" role="status"></p><button class="fw-btn primary">Replan visits</button></form>');
+    $("prefs").onsubmit=e=>{
+      e.preventDefault();
+      const v=Object.fromEntries(new FormData(e.target));
+      const earliest=Schedule.parseTime(v.earliest),deadline=Schedule.parseTime(v.deadline),duration=+v.duration;
+      if(earliest+duration>deadline){$("pref-error").textContent="The window is shorter than the visit. Choose a later finish.";return}
+      Object.assign(j,{earliest,deadline,duration,lock:+v.lock?+v.lock-1:null});
+      panel.close();planner();log("Replanned visits for "+j.site+".");
+    };
+  }
+  function importPanel(){
+    records=null;
+    panelFor("Import service calls",'<p>Use the <a href="assets/service-requests.csv" download>CSV template</a> with up to 50 requests. Use fictional customer details and the six demo districts.</p>'+
+      '<div class="buttons">'+button("trySample","Try sample file","outline","book")+'</div>'+
+      '<label class="import-box">Choose a CSV<input type="file" accept=".csv,text/csv" id="csvFile"></label>'+
+      '<p id="review-status" role="status"></p><div id="verify-file"></div>'+
+      '<div class="buttons">'+button("dismiss","Cancel","outline")+button("accept","Add requests","primary")+'</div>');
+    panel.querySelector('[data-do="accept"]').disabled=true;
+    $("csvFile").onchange=()=>loadRecords($("csvFile").files[0]);
+  }
+  let readId=0;
+  async function loadRecords(file){
+    const token=++readId;
+    const accept=panel.querySelector('[data-do="accept"]');
+    accept.disabled=true;records=null;$("verify-file").replaceChildren();
+    $("review-status").textContent="Reading file…";
+    try{
+      if(!file||file.size>150000)throw Error("Choose a CSV smaller than 150 KB.");
+      const text=await file.text();
+      if(token!==readId||!accept.isConnected)return;
+      records=Schedule.parse(text,districts,jobs);
+      const {accepted,errors}=records;
+      $("review-status").textContent=accepted.length+" ready · "+errors.length+" skipped";
+      $("verify-file").innerHTML=errors.map(msg=>'<p class="warning">'+esc(msg)+'</p>').join("")+accepted.map(r=>'<p><b>'+esc(r.site)+'</b> · '+districts[r.district]+' · '+r.duration+' min</p>').join("");
+      accept.disabled=!accepted.length;
+      accept.textContent="Add "+accepted.length+(accepted.length===1?" request":" requests");
+    }catch(e){
+      if(token===readId&&accept.isConnected)$("review-status").textContent=e.message;
+    }
+  }
+  function applyPlan(){
+    const stops=schedule.routes.flatMap(r=>r.items).sort((a,b)=>a.start-b.start);
+    if(!stops.length)return;
+    for(const j of jobs){
+      if(j.state!=="Open")continue;
+      const s=stops.find(k=>k.id===j.id);
+      if(s){
+        j.crew=s.crew;
+        j.visit=date+" · "+Schedule.time(s.start)+"–"+Schedule.time(s.finish);
+        mail.filter(m=>m.job===j.id).forEach(m=>m.crew=s.crew);
+      }else delete j.visit;
+    }
+    filter="All";jobId=stops[0].id;show(0);log("Applied "+stops.length+" visits to dispatch. "+schedule.held.length+" left for review.");
+  }
+
   const commands={
+    import:importPanel,
+    trySample:()=>{
+      $("csvFile").value="";
+      loadRecords(new Blob([sampleCalls],{type:"text/csv"}));
+    },
+    accept:()=>{
+      if(!records?.accepted.length)return;
+      for(const r of records.accepted)addJob({...r,node:locations[r.district]});
+      const n=records.accepted.length;
+      records=null;panel.close();planner();log("Added "+n+" service requests to the workspace.");
+    },
+    csvPlan:()=>save("Fieldwork-"+date+".csv",Schedule.csv(schedule,crewNames,date),"text/csv"),
+    calendar:()=>save("Fieldwork-"+date+".ics",Schedule.ics(schedule,crewNames,date),"text/calendar"),
+    publishPlan:applyPlan,
     dismiss:()=>panel.close(),
     history:()=>panelFor("Activity log",'<div class="events">'+(activity.map(x=>'<p>'+esc(x)+'</p>').join("")||"<p>Activity will appear here as you work.</p>")+'</div>'+button("saveLog","Download log","outline","down")),
     saveLog:()=>save("Fieldwork-log.txt",activity.slice().reverse().join("\n")),
     undo:()=>panelFor("Reset the workspace?",'<p>Clear your local jobs, drafts, reports and rules and restore the sample records.</p><div class="buttons">'+button("dismiss","Cancel","outline")+button("resetAll","Reset all","primary")+'</div>'),
-    resetAll:()=>{if(ride)cancelAnimationFrame(ride.frame);panel.close();fresh();render();note("Sample workspace restored.")},
-    expand:()=>{workspace.classList.toggle("large");controls();$("utility").lastElementChild.focus({preventScroll:true})},
-    new:()=>jobForm(),pin:()=>{pointMode=!pointMode;dispatch()},
+    resetAll:()=>{for(const t of rides.values())cancelAnimationFrame(t.frame);panel.close();date="";fresh();render();note("Sample workspace restored.")},
+    expand:()=>{
+      const entering=!workspace.classList.contains("large");
+      if(entering){
+        const placeholder=document.createElement("div");
+        placeholder.id="workspace-slot";
+        placeholder.style.height=workspace.getBoundingClientRect().height+"px";
+        workspace.before(placeholder);
+      }
+      workspace.classList.toggle("large",entering);
+      workspace.scrollTop=0;
+      if(!entering){
+        $("workspace-slot")?.remove();
+        workspace.scrollIntoView({block:"start",behavior:"instant"});
+      }
+      controls();
+      $("utility").lastElementChild.focus({preventScroll:true});
+    },
+    new:()=>jobForm(),pin:()=>{pointMode=!pointMode;dispatch(true)},
     bridge:()=>{
-      if(ride){note("The van is already moving. Change roads before dispatching.");return}
+      if(rides.size){note("Wait for active trips to arrive before changing the bridge.");return}
       closed=!closed;dispatch();preview=null;log("Central bridge "+(closed?"closed. Routes recalculated.":"reopened."));
     },
-    send,arrive,assign,finish:complete,report,
+    send,arrive:()=>arrive(),assign,finish:complete,report,
     clear:()=>{$("ink").getContext("2d").clearRect(0,0,760,172)},
     detail:()=>panelFor("Work order #"+jobId,'<h3>'+esc(job().site)+'</h3><p class="letter">'+esc(job().body)+'</p><p>Assigned to '+crewNames[job().crew]+'</p>'+button("dismiss","Back to dispatch","primary")),
     compose,example:()=>{$("raw").value="From: Morgan Rae <morgan@example.com>\nSite: Maple Cafe, Midtown\n\nOur kitchen sink has a leak. Please send someone ASAP."},
-    regen:()=>{mail[mailId].draft="";$("reply").value=reply(mail[mailId])},
+    regen:()=>{mail[mailId].draft=null;$("reply").value=reply(mail[mailId])},
     draft:saveDraft,
     book:()=>{
       const m=mail[mailId];
@@ -362,21 +542,34 @@ let selected=0;
   function handle(e){
     const btn=e.target.closest("button,[data-job]"), d=btn?.dataset;
     if(pointMode&&e.target.closest("#streets")){
-      const rect=$("streets").getBoundingClientRect();
-      jobForm(City.nearest((e.clientX-rect.left)*900/rect.width,(e.clientY-rect.top)*490/rect.height));return;
+      const node=FieldMap.placement(e);
+      if(node===false)note("Choose a street closer to the center of the city.");
+      else if(node!==undefined) jobForm(node);
+      return;
     }
     if(!d)return;
     if(d.do)commands[d.do]?.();
-    if(d.tab!==undefined)show(+d.tab);
+    if(d.visit)visit(+d.visit);
+    if(d.tab!==undefined){
+      show(+d.tab);
+      $("sections").children[+d.tab].focus({preventScroll:true});
+    }
     if(d.job){jobId=+d.job;filter=filter==="Closed"&&job().state!=="Closed"?"All":filter;pointMode=false;dispatch()}
     if(d.filter){
       filter=d.filter;
       const found=jobs.find(k=>filter==="All"||(filter==="Closed"?k.state==="Closed":k.state!=="Closed"));
-      if(!found){filter="All";note("There are no jobs in this view yet.")}
+      if(!found){filter="All";note("No jobs in that view. Showing all work orders.")}
       else jobId=found.id;
       dispatch();
     }
-    if(d.crew!==undefined){job().crew=+d.crew;mail.filter(m=>m.job===jobId).forEach(m=>m.crew=job().crew);panel.close();dispatch();log("Assigned #"+jobId+" to "+crewNames[job().crew]+".")}
+    if(d.track!==undefined){
+      const i=+d.track;
+      const active=jobs.find(k=>k.crew===i&&["On site","En route"].includes(k.state));
+      if(active){jobId=active.id;filter="All";pointMode=false;dispatch()}
+      else if(job().state==="Open")assign(i);
+      else note(crewNames[i]+" is available. Select an open job to assign a crew.");
+    }
+    if(d.crew!==undefined){job().crew=+d.crew;delete job().visit;mail.filter(m=>m.job===jobId).forEach(m=>m.crew=job().crew);panel.close();dispatch();log("Assigned #"+jobId+" to "+crewNames[job().crew]+".")}
     if(d.mail!==undefined){mailId=+d.mail;inbox()}
     if(d.openmail!==undefined){mailId=+d.openmail;show(1)}
   }
@@ -402,7 +595,7 @@ let selected=0;
     movie=i;
     clips.forEach((c,j)=>c.setAttribute("aria-pressed",String(i===j)));
     $("transcript").textContent=examples[i].text;
-    video.src="assets/tours/"+examples[i].key+".mp4";
+    video.src="assets/tours/"+examples[i].key+".mp4?v=2";
     video.play().catch(()=>{});
   }
   document.querySelectorAll(".watch").forEach(b=>b.onclick=()=>{cinema.showModal();play(selected)});

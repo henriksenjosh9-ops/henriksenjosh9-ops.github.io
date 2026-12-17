@@ -12,10 +12,12 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css?v=3">
-  <link rel="stylesheet" href="css/field.css?v=1">
-  <script defer src="js/city.js?v=1"></script>
-  <script defer src="js/field.js?v=1"></script>
-  <script defer src="js/app.js?v=3"></script>
+  <link rel="stylesheet" href="css/field.css?v=2">
+  <script defer src="js/city.js?v=2"></script>
+  <script defer src="js/map.js?v=2"></script>
+  <script defer src="js/schedule.js?v=1"></script>
+  <script defer src="js/field.js?v=2"></script>
+  <script defer src="js/app.js?v=4"></script>
   <script defer src="js/sculpture.js?v=3"></script>
 </head>
 <body id="top">
@@ -29,7 +31,7 @@
     <div class="wrap bar">
       <a class="brand" href="#top"><img width="40" height="32" src="assets/mark.svg" alt="">InventraWorks</a>
       <nav id="links" aria-label="Main">
-        <a href="#services">Services</a><a href="#demos">Demos</a><a href="#process">Process</a><a href="#faq">FAQ</a>
+        <a href="#demos">Live demo</a><a href="#services">Services</a><a href="#process">Process</a><a href="#faq">FAQ</a>
       </nav>
       <button class="btn dark" data-plan>Plan a project <svg aria-hidden="true"><use href="#out"/></svg></button>
       <button id="menu" aria-expanded="false" aria-label="Toggle navigation" aria-controls="links"><span></span><span></span></button>
@@ -40,10 +42,10 @@
       <div class="copy">
         <div class="label">Software engineering studio</div>
         <h1>Custom software<br>&amp; automation<span>.</span></h1>
-        <p>We build internal tools, automate repetitive work, and connect the systems your business runs on.</p>
+        <p>We build internal tools that turn customer requests into scheduled work without the manual entry.</p>
         <div class="actions">
-          <button class="btn blue" data-plan>Plan a project <svg aria-hidden="true"><use href="#out"/></svg></button>
-          <button class="text-link watch" type="button"><svg aria-hidden="true"><use href="#play"/></svg>Watch demos</button>
+          <a href="#dispatch" data-example="0" class="btn blue">Try live demo <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <button class="text-link watch" type="button"><svg aria-hidden="true"><use href="#play"/></svg>Watch tour</button>
         </div>
       </div>
       <div class="art"><img src="assets/continuum.webp" alt="" width="1500" height="1500" fetchpriority="high">
@@ -64,6 +66,41 @@
         </div>
       </div>
     </section>
+    <section id="demos" aria-labelledby="lab-title">
+      <div class="wrap block">
+        <div class="label">Interactive product demo</div>
+        <div class="lab-title">
+          <h2 id="lab-title">Run a service day<span>.</span></h2>
+          <button class="watch text-link"><svg aria-hidden="true"><use href="#play"/></svg>Watch walkthrough</button>
+        </div>
+        <div class="guide-row"><p id="guide">Close the bridge to reroute a crew. Dispatch a van, follow its trip, then sign off on the visit.</p>
+          <a data-example="3" href="#routes">Plan from a CSV <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <div id="workspace">
+          <span class="destination" id="dispatch"></span><span class="destination" id="inbox"></span><span class="destination" id="rules"></span><span class="destination" id="routes"></span>
+          <div class="appbar">
+            <strong><img src="assets/mark.svg" width="29" height="23" alt="">Fieldwork</strong>
+            <div id="sections" role="group" aria-label="Workspace views"></div>
+            <div id="utility"></div>
+          </div>
+          <div id="screen"></div>
+          <div id="notice" role="status"></div>
+        </div>
+        <div class="lab-footer">
+          <div>Fictional city and crews. Files are processed in this tab. <a href="tools.html">Explore other tools ↗</a></div>
+          <button class="text-link" id="similar" data-plan>Plan a similar project <svg aria-hidden="true"><use href="#out"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <dialog id="edit-panel" aria-labelledby="panel-title"></dialog>
+    <dialog id="cinema" aria-labelledby="movie-title">
+      <div class="player-bar"><h2 id="movie-title">Product walkthroughs</h2><button id="exit-film" aria-label="Close video">×</button></div>
+      <video playsinline controls preload="none" muted aria-label="Silent, on-screen walkthrough"></video>
+      <div class="chapters" role="group" aria-label="Choose video">
+        <button>Dispatch</button><button>Service inbox</button><button>Automations</button><button>Day planner</button>
+      </div>
+      <div class="player-foot"><p id="transcript"></p><button class="btn blue" id="try-demo">Try it yourself <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
+    </dialog>
     <section class="wrap block" id="services">
       <div class="label">Services</div>
       <h2>What we build<span>.</span></h2>
@@ -71,7 +108,7 @@
         <article>
           <svg aria-hidden="true" viewBox="0 0 40 40"><rect x="3" y="5" width="34" height="30" rx="4"/><path d="M3 14h34M14 14v21M8 9.5h1m4 0h1m6 12h11M20 27h7"/></svg>
           <h3>Custom software</h3>
-          <p>Replace shared spreadsheets with a web app your team can work in together. Schedule field visits, dispatch crews, and capture signed reports while the work is still fresh.</p>
+          <p>Give dispatchers and field crews a shared workspace. Assign jobs, adjust routes, and turn signed visits into customer reports.</p>
           <a href="#dispatch" data-example="0">Dispatch a crew <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </article>
         <article>
@@ -83,44 +120,11 @@
         <article>
           <svg aria-hidden="true" viewBox="0 0 40 40"><path d="m20 3 17 9-17 9-17-9zM3 20l17 9 17-9M3 28l17 9 17-9"/></svg>
           <h3>System integrations</h3>
-          <p>Connect your inbox, scheduling software, and customer records. Define routing rules and test how each request reaches the right crew.</p>
+          <p>Connect your inbox to your scheduling software. Route requests by urgency or location and keep a record of every assignment.</p>
           <a href="#rules" data-example="2">Build an automation <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </article>
       </div>
     </section>
-    <section id="demos" aria-labelledby="lab-title">
-      <div class="wrap block">
-        <div class="label">Interactive product demo</div>
-        <div class="lab-title">
-          <h2 id="lab-title">Run a field service team<span>.</span></h2>
-          <button class="watch text-link"><svg aria-hidden="true"><use href="#play"/></svg>Watch walkthrough</button>
-        </div>
-        <p id="guide">Dispatch a crew, close the central bridge to test a detour, then sign off on the visit.</p>
-        <div id="workspace">
-          <span class="destination" id="dispatch"></span><span class="destination" id="inbox"></span><span class="destination" id="rules"></span>
-          <div class="appbar">
-            <strong><img src="assets/mark.svg" width="29" height="23" alt="">Fieldwork</strong>
-            <div id="sections" role="group" aria-label="Workspace views"></div>
-            <div id="utility"></div>
-          </div>
-          <div id="screen"></div>
-          <div id="notice" role="status"></div>
-        </div>
-        <div class="lab-footer">
-          <div>Fictional city and crews. Data stays in this tab. <a href="tools.html">Explore other tools ↗</a></div>
-          <button class="text-link" id="similar" data-plan>Plan a similar project <svg aria-hidden="true"><use href="#out"/></svg></button>
-        </div>
-      </div>
-    </section>
-    <dialog id="edit-panel" aria-labelledby="panel-title"></dialog>
-    <dialog id="cinema" aria-labelledby="movie-title">
-      <div class="player-bar"><h2 id="movie-title">Product walkthroughs</h2><button id="exit-film" aria-label="Close video">×</button></div>
-      <video playsinline controls preload="none" muted aria-label="Silent, on-screen walkthrough"></video>
-      <div class="chapters" role="group" aria-label="Choose video">
-        <button>Dispatch</button><button>Service inbox</button><button>Automations</button>
-      </div>
-      <div class="player-foot"><p id="transcript"></p><button class="btn blue" id="try-demo">Try it yourself <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
-    </dialog>
     <section id="process" class="wrap block split">
       <div><div class="label">Process</div><h2>How we work<span>.</span></h2></div>
       <ol>

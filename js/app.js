@@ -33,7 +33,7 @@ function editBrief() {
 document.querySelectorAll("[data-plan]").forEach(button => {
   button.addEventListener("click", () => {
     if (button.id === "similar" && (!task.value.trim() || examples.some(demo => demo.prompt === task.value))) {
-      byId("service").selectedIndex = selected;
+      byId("service").selectedIndex = selected === 3 ? 0 : selected;
       task.value = examples[selected].prompt;
       task.setCustomValidity("");
       editBrief();

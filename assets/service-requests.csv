@@ -1,0 +1,7 @@
+id,customer,district,service,minutes,priority,earliest,finish_by
+S-771,Harbor Dental,East Bank,Check compressor,45,Urgent,09:00,10:30
+S-772,Cedar Books,Midtown,Repair entry lights,60,Standard,10:00,14:00
+S-773,Cloud Bakery,West End,Service oven,75,Urgent,08:00,10:30
+S-774,Elm Gallery,South Park,Inspect water line,30,Standard,13:00,16:30
+S-775,Fox Studios,North Hill,Install thermostat,45,Standard,11:00,14:30
+S-776,"Oak, Ink & Paper",Lake District,Replace filter,45,Standard,09:00,12:00
