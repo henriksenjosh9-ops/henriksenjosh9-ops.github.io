@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://inventraworks.com/assets/continuum.webp">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/styles.css?v=4">
   <script defer src="js/workflows.js?v=4"></script>
   <script defer src="js/app.js?v=3"></script>
 
@@ -27,7 +27,7 @@
     <div class="wrap bar">
       <a class="brand" href="./"><img width="40" height="32" src="assets/mark.svg" alt="">InventraWorks</a>
       <nav id="links" aria-label="Main">
-        <a href="./#services">Services</a><a href="./#demos">Demos</a><a href="./#process">Process</a><a href="./#faq">FAQ</a>
+        <a href="./#services">Services</a><a href="./#demos">Demos</a><a href="./#process">Process</a><a href="./#faq">FAQ</a><a href="./#contact">Contact</a>
       </nav>
       <button class="btn dark" data-plan>Plan a project <svg aria-hidden="true"><use href="#out"/></svg></button>
       <button id="menu" aria-expanded="false" aria-label="Toggle navigation" aria-controls="links"><span></span><span></span></button>
@@ -97,14 +97,15 @@
   </main>
   <footer class="wrap">
     <a class="brand" href="./"><img src="assets/mark.svg" width="34" height="28" alt="">InventraWorks</a>
+    <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>
     <small>© 2026 InventraWorks</small><a href="./">Return to InventraWorks ↗</a>
   </footer>
   <dialog id="planner" aria-labelledby="plan-title">
     <div class="sheet">
       <button id="close" aria-label="Close project planner">×</button>
       <h2 id="plan-title">Plan a project<span>.</span></h2>
-      <p>Build a brief to share with your team. Nothing is sent to InventraWorks.</p>
       <form id="brief">
+        <p>Build a brief in your browser or email us directly at <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>.</p>
         <label>What do you need?
           <select id="service"><option>Custom software</option><option>Workflow automation</option><option>System integrations</option><option>Help deciding</option></select>
         </label>
@@ -120,6 +121,7 @@
         <button class="btn blue">Create my brief <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </form>
       <div id="result" hidden>
+        <p>To share your brief, email <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>. Paste the text or attach the downloaded file. Nothing is sent automatically.</p>
         <pre tabindex="0" id="preview"></pre>
         <div class="actions">
           <a class="btn blue" download="InventraWorks-project-brief.txt" id="save">Download .txt</a>

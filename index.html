@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://inventraworks.com/assets/continuum.webp">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/styles.css?v=4">
   <link rel="stylesheet" href="css/field.css?v=2">
   <script defer src="js/city.js?v=2"></script>
   <script defer src="js/map.js?v=2"></script>
@@ -31,7 +31,7 @@
     <div class="wrap bar">
       <a class="brand" href="#top"><img width="40" height="32" src="assets/mark.svg" alt="">InventraWorks</a>
       <nav id="links" aria-label="Main">
-        <a href="#demos">Live demo</a><a href="#services">Services</a><a href="#process">Process</a><a href="#faq">FAQ</a>
+        <a href="#demos">Live demo</a><a href="#services">Services</a><a href="#process">Process</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
       </nav>
       <button class="btn dark" data-plan>Plan a project <svg aria-hidden="true"><use href="#out"/></svg></button>
       <button id="menu" aria-expanded="false" aria-label="Toggle navigation" aria-controls="links"><span></span><span></span></button>
@@ -140,26 +140,30 @@
         <details><summary>Can we automate just one task?</summary><p>Yes. A focused first project might be matching vendor invoices to purchase orders or turning an approved quote into a job ticket.</p></details>
         <details><summary>What determines the cost and timeline?</summary><p>The number of systems, user roles, approval rules, and data migration needs shape the estimate. A sample transaction and a list of exceptions help define a smaller first release.</p></details>
         <details><summary>Can our team stay in control of approvals?</summary><p>Yes. You choose what can happen automatically, what needs review, and who can approve it. For example, a price mismatch can stop an invoice from posting until a buyer checks it.</p></details>
-        <details><summary>What happens to my project brief?</summary><p>The brief is created in this browser. You can copy or download it for your team. InventraWorks does not receive a copy. Direct project inquiries are not yet open.</p></details>
+        <details><summary>What happens to my project brief?</summary><p>Your brief stays in your browser until you share it. To discuss it with our team, copy the text into an email or attach the downloaded file and send it to <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>.</p></details>
       </div>
     </section>
-    <section class="closing">
+    <section class="closing" id="contact" aria-labelledby="contact-title">
       <div class="wrap block">
-        <h2>What would you automate?</h2>
+        <div>
+          <h2 id="contact-title">What would you automate?</h2>
+          <p>Email us at <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a> with a question or a few details about your project. Someone from our team will be in touch.</p>
+        </div>
         <button class="btn" data-plan>Build a project brief <svg aria-hidden="true"><use href="#out"/></svg></button>
       </div>
     </section>
   </main>
   <footer class="wrap">
     <a class="brand" href="#top"><img src="assets/mark.svg" width="34" height="28" alt="">InventraWorks</a>
+    <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>
     <small>© 2026 InventraWorks</small><a href="#top">Back to top ↑</a>
   </footer>
   <dialog id="planner" aria-labelledby="plan-title">
     <div class="sheet">
       <button id="close" aria-label="Close project planner">×</button>
       <h2 id="plan-title">Plan a project<span>.</span></h2>
-      <p>Build a brief to share with your team. Nothing is sent to InventraWorks.</p>
       <form id="brief">
+        <p>Build a brief in your browser or email us directly at <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>.</p>
         <label>What do you need?
           <select id="service"><option>Custom software</option><option>Workflow automation</option><option>System integrations</option><option>Help deciding</option></select>
         </label>
@@ -175,6 +179,7 @@
         <button class="btn blue">Create my brief <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </form>
       <div id="result" hidden>
+        <p>To share your brief, email <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>. Paste the text or attach the downloaded file. Nothing is sent automatically.</p>
         <pre tabindex="0" id="preview"></pre>
         <div class="actions">
           <a class="btn blue" download="InventraWorks-project-brief.txt" id="save">Download .txt</a>

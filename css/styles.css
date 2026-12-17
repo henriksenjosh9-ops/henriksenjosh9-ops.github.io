@@ -103,9 +103,14 @@ details[open] summary:after{content:"−"}
 details p{padding-bottom:26px}
 .closing{background:var(--blue);color:white}
 .closing .block{gap:32px}
-.closing h2{margin:0}
+.closing h2{margin:0;text-wrap:balance}
+.closing p{margin-top:20px;max-width:56ch;color:inherit;font-size:clamp(17px,1.4vw,21px);text-wrap:pretty}
+.email-link{color:var(--blue);font-weight:580;text-decoration:underline;text-underline-offset:.2em;overflow-wrap:anywhere}
+.email-link:hover{color:#1038db;text-decoration-thickness:2px}
+.closing .email-link{color:inherit}
+.closing :focus-visible{outline-color:white}
 .closing .btn{background:white;color:var(--ink);flex-shrink:0}
-footer{padding:46px 0;gap:20px;font-size:14px;font-weight:540}
+footer{padding:46px 0;gap:20px;flex-wrap:wrap;font-size:14px;font-weight:540}
 footer .brand{font-size:20px}
 footer small{color:var(--muted);font-size:14px}
 dialog{width:min(94%,550px);padding:0;border:none;border-radius:18px;color:var(--ink);max-height:90dvh}
@@ -114,6 +119,7 @@ body:has(dialog[open]){overflow:hidden}
 .sheet{padding:36px;position:relative}
 .sheet h2{margin:0;font-size:36px}
 .sheet p{margin:16px 0 24px;font-size:15px}
+.sheet form p{margin-bottom:0}
 #close{position:absolute;right:18px;top:14px;font-size:30px;line-height:40px;width:40px}
 form{display:grid;gap:17px}
 [hidden]{display:none!important}
@@ -141,6 +147,7 @@ pre{padding:18px;background:var(--soft);font:14px/1.5 Inter,sans-serif;white-spa
   .showcase,.split{grid-template-columns:39% 56%;gap:5%}
 }
 @media(max-width:860px){
+  nav{gap:16px}
   .hero h1{font-size:5.93vw}
   .hero p{font-size:17px}
   .hero .actions{font-size:14px;gap:17px}
@@ -160,6 +167,7 @@ pre{padding:18px;background:var(--soft);font:14px/1.5 Inter,sans-serif;white-spa
   #choices button{font-size:17px;padding:12px 0}
   #choices [aria-pressed=true]:after{content:none}
   .closing .block{align-items:start;flex-direction:column}
+  footer small{order:3;width:100%}
 }
 @media(max-width:740px){
   .wrap{width:89.5%}
@@ -186,8 +194,8 @@ pre{padding:18px;background:var(--soft);font:14px/1.5 Inter,sans-serif;white-spa
   .tools{gap:12px}
   .block{padding-block:64px}
   h2{font-size:clamp(36px,8.7vw,50px)}
-  footer{flex-wrap:wrap;padding-block:30px}
-  footer small{order:3;width:100%}
+  footer{padding-block:30px;gap:16px}
+  footer .email-link{order:2;width:100%}
   .sheet{padding:28px 20px}
   .sheet h2{font-size:30px}
   .example{font-size:14px}
