@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Operations tools | InventraWorks</title>
+  <meta name="description" content="InventraWorks builds custom business software, automates manual workflows, and connects the tools your team already uses. Explore interactive demos and plan your project.">
+  <link rel="canonical" href="https://inventraworks.com/tools.html">
+  <meta property="og:title" content="InventraWorks — Custom Software &amp; Automation">
+  <meta property="og:description" content="Explore custom software, workflow automation, and integrations for your operations team.">
+  <meta property="og:image" content="https://inventraworks.com/assets/continuum.webp">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+  <script defer src="js/workflows.js?v=4"></script>
+  <script defer src="js/app.js?v=3"></script>
+
+</head>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor" stroke-width="1"/></symbol>
+  </svg>
+  <a href="#main" class="skip">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./"><img width="40" height="32" src="assets/mark.svg" alt="">InventraWorks</a>
+      <nav id="links" aria-label="Main">
+        <a href="./#services">Services</a><a href="./#demos">Demos</a><a href="./#process">Process</a><a href="./#faq">FAQ</a>
+      </nav>
+      <button class="btn dark" data-plan>Plan a project <svg aria-hidden="true"><use href="#out"/></svg></button>
+      <button id="menu" aria-expanded="false" aria-label="Toggle navigation" aria-controls="links"><span></span><span></span></button>
+    </div>
+  </header>
+  <main id="main">
+    <section id="demos">
+      <div class="wrap block">
+        <div class="label">Interactive demos</div>
+        <h1 style="font-size:clamp(32px,5vw,65px)">Operations tools<span>.</span></h1>
+        <div class="showcase">
+          <span class="anchor" id="order-desk"></span><span class="anchor" id="invoice-review"></span><span class="anchor" id="inventory-sync"></span>
+          <div>
+            <div id="choices" role="group" aria-label="Choose a demo">
+              <button aria-pressed="true">Order desk</button><button aria-pressed="false">Invoice review</button><button aria-pressed="false">Inventory sync</button>
+            </div>
+            <p id="intro"></p>
+            <button class="watch clip" type="button"><svg aria-hidden="true"><use href="#play"/></svg><span>Watch walkthrough</span><small>0:18</small></button>
+            <button class="text-link" data-plan id="similar">Plan a similar project <svg aria-hidden="true"><use href="#out"/></svg></button>
+          </div>
+          <div class="demo">
+            <div class="demo-bar">
+              <img src="assets/mark.svg" alt="" width="25" height="20">
+              <strong id="demo-name"></strong><small>Local demo</small>
+            </div>
+            <div class="example">
+              <div class="flow" aria-hidden="true"></div>
+              <div class="record"><h3 id="record"></h3><span id="badge"></span></div>
+              <form id="operate">
+                <div id="fields"></div>
+                <div id="summary"></div>
+                <p role="status" id="outcome"></p>
+                <div class="controls">
+                  <button class="btn blue" id="run" type="submit"></button>
+                  <button id="secondary" type="button" hidden></button>
+                </div>
+              </form>
+              <div id="batch" hidden>
+                <details>
+                  <summary>Check a CSV file</summary>
+                  <p>Use up to 500 rows with the three columns in our <a download href="assets/invoices.csv">sample CSV</a>. Files stay in this tab.</p>
+                  <label for="upload">Invoice CSV</label>
+                  <input type="file" accept=".csv,text/csv" id="upload">
+                  <p role="status" id="batch-result"></p>
+                  <a id="batch-save" download="invoice-review.csv" hidden>Download results ↓</a>
+                </details>
+              </div>
+            </div>
+            <div class="log">
+              <span id="changes">No activity</span>
+              <a hidden id="export" download="workflow-activity.csv">Export CSV ↓</a>
+              <button id="reset" type="button">Reset all</button>
+            </div>
+          </div>
+        </div>
+        <p class="sandbox-note">Try sample data in your browser. Orders and inventory share stock. Reset all or reload to start over.</p>
+      </div>
+    </section>
+    <dialog id="cinema" aria-labelledby="movie-title">
+      <div class="player-bar"><h2 id="movie-title">Product walkthroughs</h2><button id="exit-film" aria-label="Close video">×</button></div>
+      <video playsinline controls preload="none" muted aria-label="Silent, on-screen walkthrough"></video>
+      <div class="chapters" role="group" aria-label="Choose video">
+        <button>Order desk</button><button>Invoice review</button><button>Inventory sync</button>
+      </div>
+      <div class="player-foot"><p id="transcript"></p><button class="btn blue" id="try-demo">Try it yourself <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
+    </dialog>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="./"><img src="assets/mark.svg" width="34" height="28" alt="">InventraWorks</a>
+    <small>© 2026 InventraWorks</small><a href="./">Return to InventraWorks ↗</a>
+  </footer>
+  <dialog id="planner" aria-labelledby="plan-title">
+    <div class="sheet">
+      <button id="close" aria-label="Close project planner">×</button>
+      <h2 id="plan-title">Plan a project<span>.</span></h2>
+      <p>Build a brief to share with your team. Nothing is sent to InventraWorks.</p>
+      <form id="brief">
+        <label>What do you need?
+          <select id="service"><option>Custom software</option><option>Workflow automation</option><option>System integrations</option><option>Help deciding</option></select>
+        </label>
+        <label>What slows your team down?
+          <textarea id="task" required maxlength="900" rows="3" placeholder="We retype each customer order into two systems."></textarea>
+        </label>
+        <label>Which tools are involved?
+          <input id="stack" maxlength="160" placeholder="Shopify, Excel, SAP…">
+        </label>
+        <label>What would a good result look like?
+          <input id="goal" maxlength="220" placeholder="Enter each order once and flag missing details.">
+        </label>
+        <button class="btn blue">Create my brief <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </form>
+      <div id="result" hidden>
+        <pre tabindex="0" id="preview"></pre>
+        <div class="actions">
+          <a class="btn blue" download="InventraWorks-project-brief.txt" id="save">Download .txt</a>
+          <button class="text-link" id="copy">Copy brief</button>
+          <button id="edit">Edit</button>
+        </div>
+        <small id="message" role="status"></small>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

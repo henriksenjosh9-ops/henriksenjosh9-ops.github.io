@@ -167,12 +167,7 @@ let selected = 0;
       packed=false;
       order++;
       quantity="1";
-      function followLink(){
-    const index=routes.indexOf(location.hash);
-    if(index>=0 && index!==selected)open(index);
-  }
-  open(Math.max(0,routes.indexOf(location.hash)));
-  window.addEventListener("hashchange",followLink);
+      open(0);
       return;
     }
     if(reserved){
@@ -240,7 +235,7 @@ let selected = 0;
     field.select();
   };
   // Send a prospect straight to the relevant demo without putting their data in the URL.
-  const routes = [...document.querySelectorAll("[data-example]")].map(link=>link.hash);
+  const routes = ["#order-desk", "#invoice-review", "#inventory-sync"];
   function selectDemo(i){
     open(i);
     if(location.protocol!=="file:") history.replaceState(null,"",routes[i]);

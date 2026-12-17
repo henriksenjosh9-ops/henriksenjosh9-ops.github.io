@@ -12,7 +12,9 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css?v=3">
-  <script defer src="js/workflows.js?v=3"></script>
+  <link rel="stylesheet" href="css/field.css?v=1">
+  <script defer src="js/city.js?v=1"></script>
+  <script defer src="js/field.js?v=1"></script>
   <script defer src="js/app.js?v=3"></script>
   <script defer src="js/sculpture.js?v=3"></script>
 </head>
@@ -69,80 +71,53 @@
         <article>
           <svg aria-hidden="true" viewBox="0 0 40 40"><rect x="3" y="5" width="34" height="30" rx="4"/><path d="M3 14h34M14 14v21M8 9.5h1m4 0h1m6 12h11M20 27h7"/></svg>
           <h3>Custom software</h3>
-          <p>Replace shared spreadsheets with a web app your team can work in together. Assign orders, manage inventory, or give customers a portal to check progress.</p>
-          <a href="#order-desk" data-example="0">Try the order desk <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <p>Replace shared spreadsheets with a web app your team can work in together. Schedule field visits, dispatch crews, and capture signed reports while the work is still fresh.</p>
+          <a href="#dispatch" data-example="0">Dispatch a crew <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </article>
         <article>
           <svg aria-hidden="true" viewBox="0 0 40 40"><rect x="3" y="4" width="12" height="12" rx="3"/><rect x="25" y="24" width="12" height="12" rx="3"/><path d="M15 10h12q4 0 4 4v4m-4-4 4 4 4-4M25 30H13q-4 0-4-4v-4m-4 4 4-4 4 4"/></svg>
           <h3>Workflow automation</h3>
-          <p>Turn incoming invoices, forms, and emails into ready-to-review records. Set rules for routine approvals and send exceptions to the right person.</p>
-          <a href="#invoice-review" data-example="1">Try invoice review <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <p>Turn customer emails into work orders. Extract the details, flag urgent requests, and prepare a reply for your team to review.</p>
+          <a href="#inbox" data-example="1">Process a request <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </article>
         <article>
           <svg aria-hidden="true" viewBox="0 0 40 40"><path d="m20 3 17 9-17 9-17-9zM3 20l17 9 17-9M3 28l17 9 17-9"/></svg>
           <h3>System integrations</h3>
-          <p>Keep sales, accounting, and warehouse records in sync. Move orders from your storefront to your ERP and send stock updates back automatically.</p>
-          <a href="#inventory-sync" data-example="2">Try inventory sync <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <p>Connect your inbox, scheduling software, and customer records. Define routing rules and test how each request reaches the right crew.</p>
+          <a href="#rules" data-example="2">Build an automation <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </article>
       </div>
     </section>
-    <section id="demos">
+    <section id="demos" aria-labelledby="lab-title">
       <div class="wrap block">
-        <div class="label">Interactive demos</div>
-        <h2>Try a workflow<span>.</span></h2>
-        <div class="showcase">
-          <span class="anchor" id="order-desk"></span><span class="anchor" id="invoice-review"></span><span class="anchor" id="inventory-sync"></span>
-          <div>
-            <div id="choices" role="group" aria-label="Choose a demo">
-              <button aria-pressed="true">Order desk</button><button aria-pressed="false">Invoice review</button><button aria-pressed="false">Inventory sync</button>
-            </div>
-            <p id="intro"></p>
-            <button class="watch clip" type="button"><svg aria-hidden="true"><use href="#play"/></svg><span>Watch walkthrough</span><small>0:18</small></button>
-            <button class="text-link" data-plan id="similar">Plan a similar project <svg aria-hidden="true"><use href="#out"/></svg></button>
-          </div>
-          <div class="demo">
-            <div class="demo-bar">
-              <img src="assets/mark.svg" alt="" width="25" height="20">
-              <strong id="demo-name"></strong><small>Local demo</small>
-            </div>
-            <div class="example">
-              <div class="flow" aria-hidden="true"></div>
-              <div class="record"><h3 id="record"></h3><span id="badge"></span></div>
-              <form id="operate">
-                <div id="fields"></div>
-                <div id="summary"></div>
-                <p role="status" id="outcome"></p>
-                <div class="controls">
-                  <button class="btn blue" id="run" type="submit"></button>
-                  <button id="secondary" type="button" hidden></button>
-                </div>
-              </form>
-              <div id="batch" hidden>
-                <details>
-                  <summary>Check a CSV file</summary>
-                  <p>Use up to 500 rows with the three columns in our <a download href="assets/invoices.csv">sample CSV</a>. Files stay in this tab.</p>
-                  <label for="upload">Invoice CSV</label>
-                  <input type="file" accept=".csv,text/csv" id="upload">
-                  <p role="status" id="batch-result"></p>
-                  <a id="batch-save" download="invoice-review.csv" hidden>Download results ↓</a>
-                </details>
-              </div>
-            </div>
-            <div class="log">
-              <span id="changes">No activity</span>
-              <a hidden id="export" download="workflow-activity.csv">Export CSV ↓</a>
-              <button id="reset" type="button">Reset all</button>
-            </div>
-          </div>
+        <div class="label">Interactive product demo</div>
+        <div class="lab-title">
+          <h2 id="lab-title">Run a field service team<span>.</span></h2>
+          <button class="watch text-link"><svg aria-hidden="true"><use href="#play"/></svg>Watch walkthrough</button>
         </div>
-        <p class="sandbox-note">Try sample data in your browser. Orders and inventory share stock. Reset all or reload to start over.</p>
+        <p id="guide">Dispatch a crew, close the central bridge to test a detour, then sign off on the visit.</p>
+        <div id="workspace">
+          <span class="destination" id="dispatch"></span><span class="destination" id="inbox"></span><span class="destination" id="rules"></span>
+          <div class="appbar">
+            <strong><img src="assets/mark.svg" width="29" height="23" alt="">Fieldwork</strong>
+            <div id="sections" role="group" aria-label="Workspace views"></div>
+            <div id="utility"></div>
+          </div>
+          <div id="screen"></div>
+          <div id="notice" role="status"></div>
+        </div>
+        <div class="lab-footer">
+          <div>Fictional city and crews. Data stays in this tab. <a href="tools.html">Explore other tools ↗</a></div>
+          <button class="text-link" id="similar" data-plan>Plan a similar project <svg aria-hidden="true"><use href="#out"/></svg></button>
+        </div>
       </div>
     </section>
+    <dialog id="edit-panel" aria-labelledby="panel-title"></dialog>
     <dialog id="cinema" aria-labelledby="movie-title">
       <div class="player-bar"><h2 id="movie-title">Product walkthroughs</h2><button id="exit-film" aria-label="Close video">×</button></div>
       <video playsinline controls preload="none" muted aria-label="Silent, on-screen walkthrough"></video>
       <div class="chapters" role="group" aria-label="Choose video">
-        <button>Order desk</button><button>Invoice review</button><button>Inventory sync</button>
+        <button>Dispatch</button><button>Service inbox</button><button>Automations</button>
       </div>
       <div class="player-foot"><p id="transcript"></p><button class="btn blue" id="try-demo">Try it yourself <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
     </dialog>
