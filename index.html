@@ -12,12 +12,8 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css?v=4">
-  <link rel="stylesheet" href="css/field.css?v=2">
-  <link rel="stylesheet" href="css/field-service.css?v=1">
-  <script defer src="js/city.js?v=2"></script>
-  <script defer src="js/map.js?v=2"></script>
-  <script defer src="js/schedule.js?v=1"></script>
-  <script defer src="js/field.js?v=2"></script>
+  <link rel="stylesheet" href="css/field-service.css?v=2">
+  <script src="js/demo-links.js"></script>
   <script defer src="js/app.js?v=5"></script>
   <script defer src="js/sculpture.js?v=3"></script>
 </head>
@@ -30,7 +26,7 @@
     <div class="wrap bar">
       <a class="brand" href="#top"><img width="40" height="32" src="assets/mark.svg" alt="">InventraWorks</a>
       <nav id="links" aria-label="Main">
-        <a href="#industries">Industries</a><a href="#demos">Live demo</a><a href="#process">Pilot</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
+        <a href="#industries">Industries</a><a href="demo.html">Live demo</a><a href="#process">Pilot</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
       </nav>
       <button class="btn dark" type="button" data-plan>Start a brief</button>
       <button id="menu" aria-expanded="false" aria-label="Toggle navigation" aria-controls="links"><span></span><span></span></button>
@@ -44,7 +40,7 @@
         <p>We help Colorado Front Range service teams turn incoming requests into scheduled work and give the office and crew a shared view of each job.</p>
         <div class="actions">
           <a href="#contact" class="btn blue">Discuss a workflow</a>
-          <a href="#dispatch" data-example="0" class="text-link demo-link">Try the live demo</a>
+          <a href="demo.html" class="text-link demo-link">Try the live demo</a>
         </div>
       </div>
       <div class="art"><img src="assets/continuum.webp" alt="" width="1500" height="1500" fetchpriority="high">
@@ -73,75 +69,48 @@
           <h3>Roofing &amp; exteriors</h3>
           <div>
             <p>Collect inspection details, schedule a site visit, and track who follows up on the quote.</p>
-            <a href="#inbox" data-example="1">Try request intake</a>
+            <a href="demo.html?example=roofing#inbox">Try request intake</a>
           </div>
         </article>
         <article id="hvac">
           <h3>Heating &amp; cooling</h3>
           <div>
             <p>Flag urgent calls, check technician availability, and reassign jobs as the day changes.</p>
-            <a href="#dispatch" data-example="0">Try crew dispatch</a>
+            <a href="demo.html?example=hvac#dispatch">Try job assignment</a>
           </div>
         </article>
         <article id="plumbing">
           <h3>Plumbing &amp; drain</h3>
           <div>
             <p>Capture access instructions and job details, then route urgent work orders for review and assignment.</p>
-            <a href="#rules" data-example="2">Try routing rules</a>
+            <a href="demo.html?example=plumbing#rules">Try routing rules</a>
           </div>
         </article>
         <article id="electrical">
           <h3>Electrical</h3>
           <div>
             <p>Share scope changes with the field, record sign-off at the visit, and give the office a usable closeout record.</p>
-            <a href="#dispatch" data-example="0">Try a work-order closeout</a>
+            <a href="demo.html?example=electrical#orders">Try a work-order closeout</a>
           </div>
         </article>
         <article id="maintenance">
           <h3>Property &amp; multifamily maintenance</h3>
           <div>
             <p>Plan routine visits by property and work tenant requests into the schedule around access windows.</p>
-            <a href="#routes" data-example="3">Try the day planner</a>
+            <a href="demo.html#routes">Try the day planner</a>
           </div>
         </article>
       </div>
     </section>
-    <section id="demos" aria-labelledby="lab-title">
+    <section class="show-demo" aria-labelledby="demo-heading">
       <div class="wrap block">
-        <div class="label">Interactive demo</div>
-        <div class="lab-title">
-          <h2 id="lab-title">Run a service day<span>.</span></h2>
-          <button class="watch text-link" type="button"><svg aria-hidden="true"><use href="#play"/></svg>Watch walkthrough</button>
-        </div>
-        <p class="lab-intro">Try Fieldwork with sample jobs. Choose service inbox, dispatch, automations, or the day planner.</p>
-        <div class="guide-row"><p id="guide">Close the bridge to reroute a crew. Dispatch a van, follow its trip, then sign off on the visit.</p>
-          <a data-example="3" href="#routes">Plan from a CSV</a>
-        </div>
-        <div id="workspace">
-          <span class="destination" id="dispatch"></span><span class="destination" id="inbox"></span><span class="destination" id="rules"></span><span class="destination" id="routes"></span>
-          <div class="appbar">
-            <strong><img src="assets/mark.svg" width="29" height="23" alt="">Fieldwork</strong>
-            <div id="sections" role="group" aria-label="Workspace views"></div>
-            <div id="utility"></div>
-          </div>
-          <div id="screen"></div>
-          <div id="notice" role="status"></div>
-        </div>
-        <div class="lab-footer">
-          <div>Fictional city and crews. Files are processed in this tab. <a href="tools.html">Other operations demos</a></div>
-          <button class="text-link" id="similar" type="button" data-plan>Scope a similar workflow</button>
-        </div>
+        <div class="label">Fieldwork live demo</div>
+        <h2 id="demo-heading">Run a service day<span>.</span></h2>
+        <p>Schedule a roof inspection, send a technician to a job, and sign off on the work. Try it with sample records in your browser.</p>
+        <div class="actions"><a class="btn blue" href="demo.html">Explore work orders</a><a href="tools.html" class="text-link">Other operations demos</a></div>
+        <a class="preview" href="demo.html" aria-label="Open the interactive Fieldwork demo"><img src="assets/board.png" width="1440" height="900" loading="lazy" alt="Fieldwork work order register"></a>
       </div>
     </section>
-    <dialog id="edit-panel" aria-labelledby="panel-title"></dialog>
-    <dialog id="cinema" aria-labelledby="movie-title">
-      <div class="player-bar"><h2 id="movie-title">Product walkthroughs</h2><button id="exit-film" aria-label="Close video">×</button></div>
-      <video playsinline controls preload="none" muted aria-label="Silent, on-screen walkthrough"></video>
-      <div class="chapters" role="group" aria-label="Choose video">
-        <button>Dispatch</button><button>Service inbox</button><button>Automations</button><button>Day planner</button>
-      </div>
-      <div class="player-foot"><p id="transcript"></p><button class="btn blue" id="try-demo" type="button">Try it yourself</button></div>
-    </dialog>
     <section id="process" class="pilot" aria-labelledby="pilot-title">
       <div class="wrap block">
         <div class="label">How to get started</div>

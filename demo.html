@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fieldwork | InventraWorks live demo</title>
+  <meta name="description" content="Try scheduling, routing, and dispatching a field service team in a working sample workspace.">
+  <link rel="canonical" href="https://inventraworks.com/demo.html">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/field.css?v=2">
+  <link rel="stylesheet" href="css/board.css?v=1">
+  <script defer src="js/city.js?v=3"></script>
+  <script defer src="js/schedule.js?v=2"></script>
+  <script defer src="js/board.js?v=1"></script>
+  <script defer src="js/field.js?v=3"></script>
+</head>
+<body>
+  <a class="skip" href="#screen">Skip to work area</a>
+  <main id="workspace">
+    <div class="appbar">
+      <a class="product" href="./" aria-label="InventraWorks home"><img src="assets/mark.svg" alt="" width="33" height="27">Fieldwork</a>
+      <div id="sections" role="group" aria-label="Workspace"></div>
+      <div class="top-actions">
+        <div id="utility"></div>
+        <a class="exit" href="./">Exit demo</a>
+      </div>
+    </div>
+    <div class="content">
+      <div class="page-heading">
+        <div><h1 id="title">Dispatch board</h1><div id="view-description"></div></div>
+        <div id="page-actions"></div>
+      </div>
+      <div id="screen" tabindex="-1"></div>
+      <div class="foot"><span>Demo workspace · Sample records reset on refresh.</span><a href="./#contact">Discuss your workflow</a></div>
+    </div>
+    <div id="notice" role="status"></div>
+  </main>
+  <dialog id="edit-panel" aria-labelledby="panel-title"></dialog>
+    <dialog id="cinema" aria-labelledby="movie-title">
+      <div class="player-bar"><h2 id="movie-title">Fieldwork walkthroughs</h2><button id="exit-film" aria-label="Close video">×</button></div>
+      <video playsinline controls preload="none" muted aria-label="Silent, on-screen walkthrough"></video>
+      <div class="chapters" role="group" aria-label="Choose video">
+        <button>Work orders</button><button>Service inbox</button><button>Automations</button><button>Day planner</button><button>Schedule</button>
+      </div>
+      <div class="player-foot"><p id="transcript"></p><button class="btn blue" id="try-demo" type="button">Try it yourself</button></div>
+    </dialog>
+</body>
+</html>

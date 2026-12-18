@@ -247,3 +247,10 @@
     text-wrap: initial;
   }
 }
+
+.show-demo {background: #f4f7fd; overflow:hidden}
+.show-demo .block {padding-bottom:0}
+.show-demo p {max-width: 54ch; margin-top: 1.25rem; font-size: 1.125rem}
+.show-demo .actions {flex-wrap:wrap; gap:1.5rem}
+.show-demo .preview {display:block; margin-top:3rem}
+.preview img {display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:14px 14px 0 0; box-shadow:0 14px 60px #132e6417}

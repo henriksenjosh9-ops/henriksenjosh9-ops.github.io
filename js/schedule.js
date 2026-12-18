@@ -53,8 +53,7 @@ const Schedule = (()=>{
       return travel.get(key);
     }
     const routes=crews.map((start,crew)=>({
-      start,crew,items:[],drive:0,finish:480,
-      busy:jobs.some(j=>j.crew===crew&&["On site","En route"].includes(j.state))
+      start,crew,items:[],drive:0,finish:480
     }));
     const pending=jobs.filter(j=>j.state==="Open").map(j=>({
       duration:60,earliest:480,deadline:j.urgent?720:1020,...j
@@ -63,6 +62,7 @@ const Schedule = (()=>{
     // Evaluate insertion into every slot. A new job cannot displace an existing visit past its deadline.
     function simulate(r,list){
       let prev=r.start,finish=480,drive=0;
+      for(const done of jobs)if(done.crew===r.crew && done.state!=="Open")finish=Math.max(finish,done.start+done.duration);
       const items=[];
       for(const j of list){
         const leg=minutes(prev,j.node),start=Math.max(finish+leg,j.earliest);
@@ -76,7 +76,7 @@ const Schedule = (()=>{
     for(const j of pending){
       let best;
       for(const r of routes){
-        if(r.busy||j.lock!=null&&r.crew!==j.lock)continue;
+        if(j.lock!=null&&r.crew!==j.lock)continue;
         for(let pos=0;pos<=r.items.length;pos++){
           const list=r.items.slice();list.splice(pos,0,j);
           const trial=simulate(r,list);
@@ -95,6 +95,9 @@ const Schedule = (()=>{
     for(const r of plan.routes)for(const j of r.items)
       rows.push([date,names[r.crew],j.external??j.id,j.site,j.subject,time(j.start),time(j.finish),j.leg,"Scheduled"]);
     for(const j of plan.held)rows.push([date,"",j.external??j.id,j.site,j.subject,"","","","Needs review"]);
+    return csvRows(rows);
+  }
+  function csvRows(rows){
     return rows.map(row=>row.map(x=>{
       let s=String(x).replace(/[\r\n\t]/g," ");
       if(/^\s*[=+@-]/.test(s))s="'"+s;
@@ -123,5 +126,5 @@ const Schedule = (()=>{
       return fold;
     }).join("\r\n")+"\r\n";
   }
-  return {parse,plan,csv,ics,time,parseTime};
+  return {parse,plan,csv,csvRows,ics,time,parseTime};
 })();

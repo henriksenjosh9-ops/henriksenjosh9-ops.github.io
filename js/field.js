@@ -1,9 +1,10 @@
 "use strict";
 const examples=[
-  {name:"Dispatch",key:"dispatch",icon:"map",prompt:"Assign service calls to crews, update routes and collect signed visit reports.",guide:"Close the bridge to reroute a crew. Dispatch a van, follow its trip, then sign off on the visit.",text:"A dispatcher closes the central bridge, sends a crew along the new route, then records the visit and signs a service report."},
-  {name:"Service inbox",key:"inbox",icon:"mail",prompt:"Convert service emails into dispatch tickets and editable customer replies.",guide:"Open a request or paste a sample message. Review the extracted details, edit the reply and create a dispatch ticket.",text:"A service email becomes a work order. The dispatcher reviews the customer reply and sends the job to the map."},
+  {name:"Work orders",key:"orders",guide:"",text:"Find an urgent request, start the visit, record labor and materials, and download a signed service report."},
+  {name:"Service inbox",key:"inbox",icon:"mail",prompt:"Convert service emails into dispatch tickets and editable customer replies.",guide:"Open a request or paste a sample message. Review the extracted details, edit the reply and create a dispatch ticket.",text:"A service email becomes a work order. The dispatcher reviews the customer reply and schedules the job."},
   {name:"Automations",key:"rules",icon:"branch",prompt:"Connect our inbox to dispatch using editable routing rules, duplicate checks and a review queue.",guide:"Choose what should trigger a dispatch. Preview both branches, then run your rules against the inbox.",text:"An operator changes the routing rules, previews the affected requests and creates jobs in one batch. A second run skips duplicates."},
-  {name:"Day planner",key:"routes",icon:"book",prompt:"Plan field visits around time windows and export a dispatch calendar.",guide:"Import a sample file or use your own CSV. Adjust time windows and save a calendar for the team.",text:"Import six service requests, review the assignments, then download a calendar and apply the schedule to the dispatch map."}
+  {name:"Day planner",key:"routes",icon:"book",prompt:"Plan field visits around time windows and export a dispatch calendar.",guide:"Import a sample file or use your own CSV. Adjust time windows and save a calendar for the team.",text:"Import six service requests, review the assignments, then download a calendar and apply the schedule to the dispatch board."},
+  {name:"Technician schedule",key:"dispatch",icon:"grid",guide:"",text:"Review a technician’s day, open a scheduled visit, and adjust its time on the board."}
 ];
 let selected=0;
 (()=>{
@@ -12,7 +13,14 @@ let selected=0;
   if(old.includes(location.hash)){location.replace("tools.html"+location.hash);return}
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const icons={
-    map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
+    grid:"M3 4h18v16H3zM3 9h18M3 14h18M9 4v16M16 9v5",
+    calendar:"M4 5h16v16H4zM4 10h16M8 3v4m8-4v4",
+    list:"M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5",
+    left:"m15 6-6 6 6 6",right:"m9 6 6 6-6 6",
+    grip:"M9 6h.1M9 12h.1M9 18h.1M15 6h.1M15 12h.1M15 18h.1",
+    search:"M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
+    play:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4z",
+
     mail:'M3 5h18v14H3zM3 6l9 7 9-7',
     branch:'M7 8v8m0-4h7q4 0 4 4M4 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0m0 14a3 3 0 1 0 6 0 3 3 0 1 0-6 0m11 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
     undo:'M4 10a8 8 0 1 1 1 7m-1-7V4m0 6h6',
@@ -28,23 +36,23 @@ let selected=0;
   const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
   const button=(action,text,style="",symbol="")=>'<button type="button" class="fw-btn '+style+'" data-do="'+action+'">'+(symbol?icon(symbol):"")+text+'</button>';
   const options=(array,sel)=>array.map((x,i)=>'<option value="'+i+'" '+(i===sel?'selected':'')+'>'+esc(x)+'</option>').join("");
-  const crewNames=["Maya Chen","Eli Brooks","Noah Patel"], colors=["#214eff","#008974","#864bc5"];
+  const crewNames=Board.names, colors=["#214eff","#008974","#864bc5","#b44361","#976118"];
   const districts=["West End","North Hill","Midtown","East Bank","South Park","Lake District"];
   const locations=[City.id(2,3),City.id(12,2),City.id(5,6),City.id(10,5),City.id(3,8),City.id(13,8)];
-  const types=["Cooling","Electrical","Plumbing","Maintenance"];
+  const types=["Cooling","Electrical","Plumbing","Roofing","Maintenance"];
   const priority=["Standard","Urgent"];
   const samples=[
     ["Wren Coffee","Freezer has stopped","From: Lena Ortiz <lena@wren.example>\nSite: Wren Coffee, East Bank\n\nOur walk-in freezer has stopped cooling. This is urgent. Please use the loading dock entrance."],
     ["Union Books","Lighting repair","From: Chris Bell <chris@union.example>\nSite: Union Books, West End\n\nPlease replace the flickering lights in the reading room. Our desk team will let you in."],
     ["Forma Studio","Leaking pipe","From: Jo Ellis <jo@forma.example>\nSite: Forma Studio, North Hill\n\nEmergency repair needed. A pipe is leaking under the sink. Check in at reception."],
-    ["Pine House","Seasonal inspection","From: Sam Lee <sam@pine.example>\nSite: Pine House, South Park\n\nCan we schedule our annual inspection? The supervisor has a key."],
+    ["Pine House","Roof inspection","From: Sam Lee <sam@pine.example>\nSite: Pine House, South Park\n\nCould you inspect the roof after last night’s hailstorm? Please send an estimate for any damaged shingles. The supervisor has a key."],
     ["Drift Market","Refrigerator service","From: Akira Hall <akira@drift.example>\nSite: Drift Market, Lake District\n\nPlease service our display refrigerator before the weekend."],
   ];
   function parse(body,subject=""){
     const email=body.match(/[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}/i)?.[0]||"";
     const site=body.match(/^(?:site|company|business|location):\s*([^,\n]+)/im)?.[1]?.trim()||"";
     const district=districts.findIndex(d=>body.toLowerCase().includes(d.toLowerCase()));
-    const type=/freezer|cooling|hvac|air condition|refrigerat/i.test(body)?0:/light|electric|outlet|power/i.test(body)?1:/plumb|leak|pipe|sink|drain/i.test(body)?2:3;
+    const type=/roof|gutter|shingle/i.test(body)?3:/freezer|cooling|hvac|air condition|refrigerat/i.test(body)?0:/light|electric|outlet|power/i.test(body)?1:/plumb|leak|pipe|sink|drain/i.test(body)?2:4;
     const urgent=Number(/\b(urgent|asap|emergency|immediately|outage)\b/i.test(body.replace(/not urgent|non[- ]urgent/ig,"")));
     const contact=body.match(/^from:\s*([^<\n]+)/im)?.[1]?.trim()||"";
     return {body,site,email,district,type,urgent,contact,subject:subject||types[type]+" request",job:null,draft:null};
@@ -52,23 +60,17 @@ let selected=0;
   function reply(m){
     return "Hello "+(m.contact?.split(" ")[0]||"there")+",\n\nWe received your "+types[m.type].toLowerCase()+" request for "+(m.site||"your site")+". "+(m.urgent?"We’ve flagged it for urgent review. ":"")+"We’ll confirm the arrival window with you before the visit.\n\nFieldwork Service";
   }
-  let jobs,crews,mail,jobId,mailId,closed,filter,activity,rules,preview,rides,noticeTimer,pointMode;
+  let jobs,crews,mail,jobId,mailId,activity,rules,preview,noticeTimer;
   const job=()=>jobs.find(j=>j.id===jobId);
   const fresh=()=>{
-    jobs=[
-      ["Aster Hotel","Cooling failure",12,4,0,1,"Roof unit has stopped cooling. Ask the front desk for roof access."],
-      ["Juniper Market","Panel inspection",4,2,1,0,"Check the breaker panel in the stockroom."],
-      ["Northline Lab","Water leak",10,3,2,1,"Investigate the leak in the wash bay."],
-      ["Orchard Hall","Filter replacement",5,7,0,0,"Replace filters on both units."],
-      ["River House","Lighting repair",12,8,1,0,"Replace lobby lights."],
-    ].map(([site,subject,x,y,crew,urgent,body],i)=>({site,subject,node:City.id(x,y),crew,urgent,body,id:1042+i,state:"Open"}));
-    crews=[City.id(3,5),City.id(2,7),City.id(9,7)];
+    jobs=Board.seed();
+    crews=[City.id(3,5),City.id(2,7),City.id(9,7),City.id(6,2),City.id(12,7)];
     mail=samples.map(([,title,body],i)=>({...parse(body,title),number:201+i}));
-    jobId=1042;mailId=0;closed=false;filter="All";activity=[];pointMode=false;
-    rules={field:0,value:"Urgent",yes:0,no:3,keyword:""};
-    preview=null;rides=new Map();
+    jobId=1042;mailId=0;activity=[];
+    rules={field:0,value:"Urgent",yes:0,no:crewNames.length,keyword:""};
+    preview=null;
   };
-  fresh();
+
   function note(text){
     clearTimeout(noticeTimer);$("notice").textContent="";void $("notice").offsetWidth;$("notice").textContent=text;
     noticeTimer=setTimeout(()=>$("notice").textContent="",4300);
@@ -81,168 +83,275 @@ let selected=0;
   }
   function panelFor(title,content){
     panel.innerHTML='<div class="panel-head"><h2 id="panel-title">'+esc(title)+'</h2><button aria-label="Close" data-do="dismiss">'+icon("close")+'</button></div>'+content;
+    panel.classList.toggle("sheet-panel",!!panel.querySelector(".order-detail, #sign"));
     if(!panel.open)panel.showModal();
     panel.scrollTop=0;
   }
+  let day = Board.today();
+
+  let query = "";
+  let queueFilter = "waiting";
+  const waiting = j => j.start == null && j.state === "Open";
+  const scheduled = j => j.day === day && j.start != null;
+  const forPlanner = j => scheduled(j) || waiting(j);
+  const iconButton = (key,label,symbol) => `<button data-do="${key}" title="${label}" aria-label="${label}">${icon(symbol)}</button>`;
   function controls(){
-    $("sections").innerHTML=examples.map((x,i)=>'<button data-tab="'+i+'" aria-pressed="'+(selected===i)+'">'+icon(x.icon)+x.name+'</button>').join("");
-    $("utility").innerHTML=[["history","Activity log"],["undo","Reset demo"],["expand",workspace.classList.contains("large")?"Exit expanded view":"Expand workspace"]].map(([key,label])=>'<button data-do="'+key+'" aria-label="'+label+'" title="'+label+'">'+icon(key)+'</button>').join("");
+    const nav = [["Work orders","list",0],["Schedule","grid",4],["Service inbox","mail",1],["Automations","branch",2],["Day planner","calendar",3]];
+    $("sections").innerHTML = nav.map(([label,symbol,index]) =>
+      `<button data-tab="${index}" aria-pressed="${selected===index}">${icon(symbol)}<span class="wide-label">${label}</span><span class="short-label">${["Orders","Inbox","Rules","Plan","Schedule"][index]}</span></button>`).join("");
+    $("utility").innerHTML = iconButton("tour","Watch walkthroughs","play")+
+      iconButton("history","Activity log","history")+iconButton("undo","Reset demo","undo");
+    $("title").textContent = examples[selected].name;
+    $("view-description").textContent = examples[selected].guide;
+    $("page-actions").innerHTML = "";
+    if (selected===4 || selected===0) {
+      $("page-actions").innerHTML = button("createVisit","New work order","primary","plus");
+    }
   }
   function show(index,update=true){
-    FieldMap.disconnect();selected=index;pointMode=false;
-    if(update && workspace.getBoundingClientRect().top < -60) workspace.scrollIntoView({block:"start"});
-    if(workspace.classList.contains("large"))workspace.scrollTop=0;
-    if(update&&location.protocol!=="file:")history.replaceState(null,"","#"+examples[index].key);
-    $("guide").textContent=examples[index].guide;
-    controls();render();
+    selected=index;
+    document.title=examples[index].name+" | Fieldwork demo";
+    screen.ondragstart=screen.ondragover=screen.ondrop=screen.ondragend=null;
+    if(update) history.replaceState(null,"",location.pathname+"#"+examples[index].key);
+    controls();
+    render();
+    window.scrollTo({top:0,behavior:"instant"});
   }
   function render(){
-    [dispatch,inbox,builder,planner][selected]();
+    [register,inbox,builder,planner,board][selected]();
   }
-  function status(j){return j.state==="Open"?(j.urgent?"Urgent":"Scheduled"):j.state}
+  function board(){
+    const visits = jobs.filter(scheduled);
+    const pending = jobs.filter(waiting);
+    const days = `<div class="dates">
+      ${button("today","Today")}
+      <div class="step-day">${iconButton("previous","Previous day","left")}${iconButton("next","Next day","right")}</div>
+      <label class="pick-day">${icon("calendar")}${Board.dayLabel(day)}
+        <input type="date" id="shift" aria-label="View schedule date" value="${day}" min="2000-01-01" max="2099-12-31">
+      </label></div>`;
+    screen.innerHTML = `<section class="calendar">
+      <div class="cal-head">${days}<div class="totals"><b>${visits.length}</b> scheduled <span></span><b>${pending.length}</b> unscheduled</div></div>
+      ${Board.grid(visits,esc,icon)}
+      </section>
+      <section class="tray">
+        <div class="tray-head"><div class="queues">
+          ${[["waiting","Unscheduled",pending.length],["day","Day jobs",visits.length],["all","All jobs",jobs.length]].map(([key,name,count]) =>
+            `<button data-queue="${key}" aria-pressed="${queueFilter===key}">${name} <span>${count}</span></button>`).join("")}
+        </div>
+        <div class="find">${icon("search")}<input type="search" id="search" placeholder="Search jobs" aria-label="Search jobs" value="${esc(query)}"></div></div>
+        <div id="job-table"></div>
+      </section>`;
+    $("shift").onchange=e=>{if(e.target.value && e.target.validity.valid) changeDay(e.target.value)};
+    $("shift").onclick=e=>{if(e.target.showPicker) e.target.showPicker()};
+    $("search").oninput=e=>{query=e.target.value;jobTable()};
+    jobTable();
+    Board.bindDrag(screen,jobs,day,next=>{
+      const issue = Board.conflict(jobs,next);
+      if(issue) return note(issue);
+      updateJob(next);
+      board();
+      log(`Scheduled #${next.id} with ${crewNames[next.crew]} · ${Board.hours(next)}`);
+    });
+  }
+  function changeDay(value){
+    day=value;
+
+    board();
+  }
+  function stepDay(amount){
+    const next=new Date(day+"T12:00:00Z");
+    next.setUTCDate(next.getUTCDate()+amount);
+    if(next.getUTCFullYear()>=2000 && next.getUTCFullYear()<=2099) changeDay(next.toISOString().slice(0,10));
+  }
+  function jobTable(){
+    const records=jobs.filter(j=>queueFilter==="waiting"?waiting(j):queueFilter==="day"?scheduled(j):true)
+      .filter(j=>[j.site,j.subject,j.trade,"#"+j.id,crewNames[j.crew],j.state].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
+      .sort((a,b)=>queueFilter==="day"?a.start-b.start:b.urgent-a.urgent);
+    const rows=records.map(j=>{
+      const assigned=j.start!=null;
+      const time=assigned ? Board.hours(j) : (j.state==="Open"?"Unscheduled":j.state);
+      return `<button class="job-row" data-order="${j.id}" draggable="${j.state==="Open"}">
+        <span class="reference">${icon("grip")}#${j.id}</span>
+        <span class="customer">${esc(j.site)}<small>${esc(j.subject)}</small></span>
+        <span class="trade">${esc(j.trade || "Service")}</span>
+        <span>${j.urgent?'<b class="urgent">Urgent</b>':"Standard"}</span>
+        <span class="timing">${esc(time)}<small>${assigned?Board.dayLabel(j.day):j.duration+" min"}</small></span>
+        <span class="row-action">${waiting(j)?"Schedule":esc(j.state==="Open"?crewNames[j.crew]:j.state)}</span>
+      </button>`;
+    }).join("");
+    $("job-table").innerHTML=rows?`<div class="job-row col-head"><span>Job</span><span>Customer / Service</span><span>Trade</span><span>Priority</span><span>Appointment</span><span>${queueFilter==="waiting"?"":"Assignment / Status"}</span></div>${rows}`:
+      `<div class="empty">${query?"No matching jobs in this view.":queueFilter==="waiting"?"All open jobs are scheduled.":"No jobs for this date."}</div>`;
+  }
+  function updateJob(next){
+    Object.assign(jobs.find(j=>j.id===next.id),next);
+    for(const m of mail) if(m.job===next.id) m.crew=next.crew;
+    preview=null;
+  }
+  function orderPanel(id){
+    const current=jobs.find(j=>j.id===id);
+    const j=current || {site:"",subject:"",body:"",crew:0,duration:60,urgent:0,trade:Board.specialties[0],state:"Open"};
+    if(current) jobId=id;
+    const editable=j.state==="Open";
+    const district=j.district ?? Board.area(j.node);
+    const tradeIndex=Math.max(0,Board.specialties.indexOf(j.trade));
+    let appointment=j.day || day;
+    let start=j.start ?? Board.firstSlot(jobs,j,appointment);
+    if(start==null && appointment<"2099-12-31"){
+      const next=new Date(appointment+"T12:00:00Z");
+      next.setUTCDate(next.getUTCDate()+1);
+      appointment=next.toISOString().slice(0,10);
+      start=Board.firstSlot(jobs,j,appointment);
+    }
+    start ??= j.earliest ?? 480;
+    const field=(label,name,value,max)=>`<label>${label}<input name="${name}" maxlength="${max}" value="${esc(value)}" required></label>`;
+    const select=(label,name,values,index)=>`<label>${label}<select name="${name}">${options(values,index)}</select></label>`;
+    const visitAction = !current ? "" : j.state==="Closed" ? button("report","Download signed report","primary","down") :
+      j.state==="On site" ? button("finish","Complete visit","primary","check") :
+      j.start!=null ? button("startVisit","Start visit","primary","check") : "";
+    panelFor(current?"Work order #"+j.id:"New work order",`<div class="order-detail">
+      ${current?`<h3>${esc(j.site)}</h3><p>${esc(j.subject)} · ${status(j)} · ${esc(j.trade)}</p>`:""}
+      ${editable?`<form id="order">
+        ${current?"":field("Customer","site","",64)+field("Service","subject","",80)}
+        <div class="pair">${select("District","district",districts,district)}${select("Trade","trade",Board.specialties,tradeIndex)}</div>
+        <label>Job notes<textarea name="body" maxlength="2000" rows="3">${esc(j.body)}</textarea></label>
+        <div class="pair">${select("Technician","crew",crewNames,j.crew)}${select("Priority","urgent",priority,j.urgent)}</div>
+        <label>Date<input name="day" type="date" min="2000-01-01" max="2099-12-31" required value="${appointment}"></label>
+        <div class="pair"><label>Start time<input type="time" name="start" value="${Schedule.time(start)}" required></label>
+        <label>Duration (min)<input type="number" name="duration" min="5" max="480" required value="${j.duration}"></label></div>
+        <p role="alert" id="order-error"></p>
+        <div class="buttons"><button class="fw-btn primary" type="submit">${j.start!=null?"Save changes":"Schedule job"}</button>
+        <button type="submit" class="fw-btn" value="unscheduled" formnovalidate>${j.start!=null?"Unschedule":"Save unscheduled"}</button></div>
+      </form>`:`<p>${crewNames[j.crew]} · ${j.start!=null ? Board.dayLabel(j.day)+" · "+Board.hours(j) : j.state}</p><p>${esc(j.notes || j.body)}</p>
+        ${j.state==="Closed"?`<div class="charges"><span>Labor<b>${money(j.labor)}</b></span><span>Materials<b>${money(j.materials)}</b></span><strong>Service total<b>${money(j.labor+j.materials)}</b></strong></div><p>Signed by ${esc(j.signed)}</p>`:""}`}
+      <div class="buttons">${visitAction}</div></div>`);
+    if(!editable)return;
+    const form=$("order");
+    const suggest=()=>{
+      const slot=Board.firstSlot(jobs,{...j,crew:+form.elements.crew.value,duration:+form.elements.duration.value},form.elements.day.value);
+      if(slot!=null)form.elements.start.value=Schedule.time(slot);
+    };
+    form.elements.trade.onchange=()=>{
+      form.elements.crew.value=form.elements.trade.value;
+      suggest();
+    };
+    form.elements.crew.onchange=suggest;
+    form.elements.day.onchange=suggest;
+    const startButton=panel.querySelector('[data-do="startVisit"]');
+    if(startButton) $("order").oninput=()=>{
+      startButton.disabled=true;
+      startButton.title="Save your changes before starting the visit.";
+    };
+    $("order").onsubmit=e=>{
+      e.preventDefault();
+      const data=Object.fromEntries(new FormData(e.target));
+      const unplanned=e.submitter?.value==="unscheduled";
+      const error=$("order-error");
+      const duration=Number(data.duration);
+      if(!current && (!data.site.trim() || !data.subject.trim())){error.textContent="Enter a customer and service.";return}
+      if(!Number.isInteger(duration) || duration<5 || duration>480){error.textContent="Enter a duration of 5 to 480 minutes.";return}
+      const next={...j,body:data.body.trim(),crew:+data.crew,urgent:+data.urgent,duration,
+        day:unplanned?null:data.day,start:unplanned?null:Schedule.parseTime(data.start)};
+      if(!current)Object.assign(next,{site:data.site.trim(),subject:data.subject.trim()});
+      next.trade=Board.specialties[data.trade];
+      next.district=+data.district;
+      if(!current || next.district!==district)next.node=locations[next.district];
+      if(!unplanned){
+        const issue=Board.conflict(jobs,next);
+        if(issue){error.textContent=issue;return}
+        day=next.day;
+      }
+      if(current) updateJob(next);
+      const saved=current ? next : addJob(next);
+      jobId=saved.id;
+
+      queueFilter=unplanned?"waiting":"day";
+      query="";
+      panel.close();
+      if(selected===0)filters={...baseFilters};
+      render();
+      orderPanel(saved.id);
+      log(`${unplanned?"Saved unscheduled":"Scheduled"} · #${saved.id} ${saved.site}`);
+    };
+  }
+  const money = value => value.toLocaleString("en-US",{style:"currency",currency:"USD"});
+  const status = j => j.state==="Closed" ? "Completed" : j.state==="On site" ? "In progress" : waiting(j) ? "Unscheduled" : "Scheduled";
+  const statuses = ["All orders","Unscheduled","Scheduled","In progress","Completed"];
+  const baseFilters = {search:"",trade:"",crew:"",priority:"",state:0,sort:"id",ascending:false};
+  let filters = {...baseFilters};
+  function filteredOrders(){
+    const key=filters.sort;
+    return jobs.filter(j=>{
+      if(filters.state && status(j)!==statuses[filters.state])return false;
+      if(filters.trade && j.trade!==filters.trade)return false;
+      if(filters.crew && crewNames[j.crew]!==filters.crew)return false;
+      if(filters.priority && priority[j.urgent]!==filters.priority)return false;
+      return [j.site,j.subject,"#"+j.id,crewNames[j.crew],j.trade].join(" ").toLowerCase().includes(filters.search.toLowerCase().trim());
+    }).sort((a,b)=>{
+      function value(j){
+        if(key==="day")return (j.day || "9999")+Schedule.time(j.start??0);
+        if(key==="crew")return crewNames[j.crew];
+        if(key==="state")return status(j);
+        return j[key];
+      }
+      return String(value(a)).localeCompare(String(value(b)),"en",{numeric:true})*(filters.ascending?1:-1);
+    });
+  }
+  function register(){
+    const select=(name,label,values)=>`<label>${label}<select data-field="${name}"><option value="">All</option>${values.map(value=>`<option ${value===filters[name]?"selected":""}>${esc(value)}</option>`).join("")}</select></label>`;
+    screen.innerHTML=`<div class="register">
+      <div class="criteria">
+        <label>Search<div class="find">${icon("search")}<input id="lookup" type="search" value="${esc(filters.search)}" placeholder="Order, customer or service"></div></label>
+        ${select("trade","Trade",Board.specialties)}${select("crew","Technician",crewNames)}${select("priority","Priority",priority)}
+        ${button("clearFilters","Clear filters","small")}
+      </div>
+      <div class="states">${statuses.map((label,i)=>`<button data-state="${i}" aria-pressed="${i===filters.state}">${label} <b>${jobs.filter(j=>!i||status(j)===label).length}</b></button>`).join("")}</div>
+      <div class="results-bar"><strong id="match-count"></strong>${button("exportOrders","Export CSV","outline","down")}</div>
+      <div id="order-results"></div></div>`;
+    $("lookup").oninput=e=>{filters.search=e.target.value;orderTable()};
+    screen.querySelectorAll("[data-field]").forEach(select=>select.onchange=e=>{
+      filters[select.dataset.field]=e.target.value;
+      orderTable();
+    });
+    orderTable();
+  }
+  function orderTable(){
+    const found=filteredOrders();
+    $("match-count").textContent=found.length+" work order"+(found.length===1?"":"s");
+    const columns=[["id","Order"],["site","Customer / Service"],["trade","Trade"],["urgent","Priority"],["day","Appointment"],["crew","Technician"],["state","Status"]];
+    $("order-results").innerHTML=`<div class="register-row labels">${columns.map(([key,title])=>
+      `<button data-sort="${key}">${title}${filters.sort===key?(filters.ascending?" ↑":" ↓"):""}</button>`).join("")}</div>`+
+      (found.map(j=>`<button class="register-row order-record" data-order="${j.id}">
+      <span class="ref">#${j.id}</span><span class="customer">${esc(j.site)}<small>${esc(j.subject)}</small></span>
+      <span class="trade">${esc(j.trade)}</span><span class="priority">${j.urgent?'<b class="urgent">Urgent</b>':"Standard"}</span>
+      <span class="timing">${j.day?Board.dayLabel(j.day).slice(5)+`<small>${Board.hours(j)}</small>`:"—"}</span>
+      <span class="worker">${Board.photo(j.crew)}${crewNames[j.crew]}</span>
+      <span class="status s${statuses.indexOf(status(j))}">${status(j)}</span>${icon("right")}</button>`).join("")||'<div class="empty">No work orders match your filters.</div>');
+    screen.querySelector('[data-do="exportOrders"]').disabled=!found.length;
+  }
+  function exportOrders(){
+    const rows=[["Order","Customer","Service","Trade","Priority","Date","Start","Minutes","Technician","Status","Labor","Materials","Total"]];
+    for(const j of filteredOrders())rows.push([j.id,j.site,j.subject,j.trade,priority[j.urgent],j.day??"",j.day?Schedule.time(j.start):"",j.duration,crewNames[j.crew],status(j),j.labor??"",j.materials??"",j.state==="Closed"?(j.labor+j.materials).toFixed(2):""]);
+    save("Fieldwork-orders.csv",Schedule.csvRows(rows),"text/csv");
+    log("Exported "+(rows.length-1)+" work orders.");
+  }
+
   const tag=(text,tone="")=>'<span class="tag '+tone+'">'+esc(text)+'</span>';
-  const jobTag=j=>tag(status(j),j.state==="Closed"?"green":j.state==="Open"&&j.urgent?"red":"");
-  const initials=i=>crewNames[i].split(" ").map(w=>w[0]).join("");
-  function routeFor(j,i=j.crew){return City.path(crews[i],j.node,closed)}
-  function routeLine(points){return "M"+points.map(City.point).join("L")}
-  function drawMap(j){
-    const trips=[...rides.values()];
-    const stops=[j,...jobs.filter(k=>k!==j && k.state!=="Closed")];
-    const active=rides.get(j.id), plan=routeFor(j);
-    const routes=trips.filter(t=>t!==active).map(t=>({crew:t.crew,path:t.path,primary:false}));
-    if(active||j.state==="Open")routes.push({crew:j.crew,path:active?.path||routeLine(plan.route),primary:true});
-    const lines=routes.map(r=>'<path class="route-border" d="'+r.path+'"/><path '+(r.primary?'id="road"':'class="other-route"')+' d="'+r.path+'" stroke="'+colors[r.crew]+'"/>').join("");
-    const pins=stops.map(k=>{
-      const chosen=k===j;
-      return '<g class="map-symbol stop" data-job="'+k.id+'" data-node="'+k.node+'" aria-label="'+esc(k.site)+'"><title>'+esc(k.site)+'</title>'+
-        (chosen?'<circle r="24" fill="'+colors[k.crew]+'" opacity=".15"/>':"")+
-        '<path d="M0 22Q-16 10-16 0a16 16 0 0 1 32 0Q16 10 0 22Z" fill="'+(chosen?colors[k.crew]:"#192b46")+'" stroke="white" stroke-width="2"/>'+
-        '<text y="4.5" font-size="13" fill="white" font-weight="700" text-anchor="middle">'+(k.id-1041)+'</text></g>';
-    }).join("");
-    const vans=crews.map((k,i)=>{
-      if(trips.some(t=>t.crew===i))return "";
-      return '<g class="map-symbol crew-pin" data-node="'+k+'"><title>'+crewNames[i]+'</title><circle r="16" fill="'+colors[i]+'" stroke="white" stroke-width="2.5"/><text fill="white" text-anchor="middle" y="4" font-size="11" font-weight="700">'+initials(i)+'</text></g>';
-    }).join("");
-    const vehicles=trips.map(t=>'<g id="van-'+t.id+'" class="van"><circle r="18" fill="'+colors[t.crew]+'" stroke="white" stroke-width="2.5"/><path transform="translate(-11,-12)" d="'+icons.truck+'" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/></g>').join("");
-    const mapButton=(id,title,shape)=>'<button id="'+id+'" aria-label="'+title+'" title="'+title+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shape+'"/></svg></button>';
-    const tool=pointMode?button("pin","Cancel","primary","close"):button("pin","Place job","","pin");
-    return '<div class="map-tools">'+(pointMode?'<strong>Tap a street</strong>':button("bridge",closed?"Reopen bridge":"Close bridge",closed?"caution":"", "detour"))+tool+
-      '<div class="zoom">'+mapButton("farther","Zoom out","M5 12h14")+mapButton("closer","Zoom in","M5 12h14M12 5v14")+mapButton("fit-map","Fit all stops","M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M9 12h6m-3-3v6")+'</div></div>'+
-      '<div class="map-area"><svg id="streets" tabindex="0" aria-label="Fictional city. Use plus and minus to zoom, arrows to pan, Home to fit. Select stops from Work orders.">'+
-      '<g id="street-grid">'+City.background+'<g class="routes">'+lines+
-      (closed?'<path class="closed-road" d="'+routeLine(City.crossing)+'"/>':"")+'</g></g>'+
-      '<g id="places"></g><g id="leaders"></g>'+
-      (closed?'<g id="barrier"><circle r="11" fill="#d75235" stroke="white" stroke-width="2"/><path d="M-5 0h10" stroke="white" stroke-width="3"/></g>':"")+
-      pins+vans+vehicles+'</svg></div>';
-  }
+
   function picker(records,key,index,label){
     return '<select class="record-picker" aria-label="'+label+'" data-picker="'+key+'">'+records.map((r,i)=>
       '<option value="'+(key==="job"?r.id:i)+'" '+((key==="job"?r.id:i)===index?'selected':'')+'>'+esc((key==="job"?"#"+r.id:"REQ-"+r.number)+" · "+(r.site||"New request")+" · "+(key==="job"?status(r):r.job?"Booked":r.urgent?"Urgent":"New"))+'</option>').join("")+'</select>';
   }
   screen.addEventListener("change",e=>{
-    if(e.target.dataset.picker==="job"){jobId=+e.target.value;pointMode=false;dispatch()}
     if(e.target.dataset.picker==="mail"){mailId=+e.target.value;inbox()}
   });
-  function dispatch(keep=false){
-    const focus=screen.contains(document.activeElement)?document.activeElement.dataset.do:null;
-    const j=job(),moving=j.state==="En route";
-    const list=jobs.filter(k=>filter==="All"||(filter==="Open"?k.state!=="Closed":k.state==="Closed"));
-    const eta=routeFor(j).minutes;
-    const busy=jobs.find(k=>k.crew===j.crew&&k!==j&&["En route","On site"].includes(k.state));
-    const travel=j.state==="Open"?(busy?"Crew busy":eta+" min drive"):moving?'<span id="eta"></span>':status(j);
-    const keys=crewNames.map((name,i)=>{
-      const assigned=jobs.find(k=>k.crew===i&&["En route","On site"].includes(k.state));
-      const state=assigned?assigned.state:"Available";
-      return '<button data-track="'+i+'" title="'+name+' · '+state+'" aria-label="'+name+' · '+state+'"><i style="background:'+colors[i]+'">'+initials(i)+'</i>'+name.split(" ")[0]+'<small>'+state+'</small></button>';
-    }).join("");
-    screen.innerHTML='<div class="desk"><aside><div class="aside-head"><strong>Work orders</strong>'+button("new","Add","small","plus")+'</div>'+
-      '<div class="filters">'+["All","Open","Closed"].map(f=>'<button data-filter="'+f+'" aria-pressed="'+(filter===f)+'">'+f+'</button>').join("")+'</div>'+
-      picker(list,"job",j.id,"Select work order")+'<div class="queue">'+list.map(k=>'<button class="ticket" data-job="'+k.id+'" aria-pressed="'+(k.id===j.id)+'"><i class="number">'+(k.id-1041)+'</i><span><small>#'+k.id+'</small>'+jobTag(k)+'</span><b>'+esc(k.site)+'</b><small>'+esc(k.subject)+'</small></button>').join("")+'</div></aside>'+
-      '<div class="dispatch-body">'+drawMap(j)+'<div class="roster">'+keys+'</div>'+
-      '<div class="dispatch-bottom"><div class="work-title"><div><small>WORK ORDER #'+j.id+'</small><h3>'+esc(j.site)+'</h3></div>'+jobTag(j)+'</div>'+
-      '<p>'+(j.visit?esc(j.visit)+' · ':'')+esc(j.subject)+' · '+crewNames[j.crew]+' · '+travel+'</p>'+
-      '<div class="buttons">'+(j.state==="Open"?button("send",busy?"Crew busy":"Dispatch crew","primary","truck")+button("assign","Change crew")+button("detail","Details"):
-      moving?button("arrive","Skip to arrival","primary")+button("detail","Details"):
-      j.state==="On site"?button("finish","Complete visit","primary","check")+button("detail","Details"):button("report","Download report","primary","down")+button("detail","Details"))+'</div></div></div></div>';
-    const chosen=screen.querySelector('.ticket[aria-pressed="true"]');
-    if(chosen){
-      const q=chosen.parentElement;
-      q.scrollTop=chosen.offsetTop-15;
-      q.scrollLeft=chosen.offsetLeft-10;
-    }
-    const trips=[...rides.values()];
-    const fit=[...crews,...jobs.filter(k=>k.state!=="Closed"||k===j).map(k=>k.node),...trips.flatMap(t=>t.route)];
-    FieldMap.mount({fit,closed,trips,keep});
-    for(const t of trips)moveVan(t);
-    if(focus)screen.querySelector('[data-do="'+focus+'"]')?.focus({preventScroll:true});
-  }
-  function moveVan(t){
-    const elapsed=Math.min(1,Math.max(0,(performance.now()-t.start)/t.duration));
-    let remaining=t.distance*elapsed;
-    t.xy=City.nodes[t.route.at(-1)];
-    for(let i=1;i<t.route.length;i++){
-      const a=City.nodes[t.route[i-1]],b=City.nodes[t.route[i]];
-      const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-      if(remaining<=length){
-        t.xy=a.map((v,k)=>v+(b[k]-v)*remaining/length);
-        break;
-      }
-      remaining-=length;
-    }
-    FieldMap.translateRide(t.id,t.xy);
-    if(jobId===t.id&&$("eta"))$("eta").textContent=Math.ceil(t.minutes*(1-elapsed))+" min remaining";
-  }
-  function drive(t){
-    if(!rides.has(t.id))return;
-    if(performance.now()-t.start>=t.duration){arrive(t.id);return}
-    if(selected===0)moveVan(t);
-    t.frame=requestAnimationFrame(()=>drive(t));
-  }
-  function arrive(id=jobId){
-    const trip=rides.get(id);
-    if(!trip)return;
-    cancelAnimationFrame(trip.frame);
-    const j=jobs.find(k=>k.id===id);
-    j.state="On site";preview=null;crews[j.crew]=j.node;
-    rides.delete(id);log(crewNames[j.crew]+" arrived at "+j.site+".");
-    if(selected===0)dispatch(true);else if(selected===2)decisions();else if(selected===3)planner();
-  }
-  function send(){
-    const j=job();
-    const busy=jobs.find(k=>k.crew===j.crew&&["On site","En route"].includes(k.state));
-    if(busy){note(crewNames[j.crew]+" is "+busy.state.toLowerCase()+" for "+busy.site+". Choose a different crew.");return}
-    const plan=routeFor(j);
-    j.state="En route";j.minutes=plan.minutes;preview=null;
-    const trip={...plan,id:j.id,crew:j.crew,xy:City.nodes[crews[j.crew]],path:routeLine(plan.route),start:performance.now(),duration:matchMedia("(prefers-reduced-motion: reduce)").matches?1:Math.min(7500,3000+plan.minutes*140)};
-    rides.set(j.id,trip);
-    log("Dispatched "+crewNames[j.crew]+" to "+j.site+".");dispatch();drive(trip);
-  }
   function addJob(record){
-    const created={...record,id:1042+jobs.length,state:"Open"};
+    const created={duration:60,day:null,start:null,trade:Board.specialties[record.crew],...record,id:1042+jobs.length,state:"Open"};
     jobs.push(created);
     return created;
   }
-  function jobForm(node){
-    panelFor("New work order",'<form id="create"><label>Customer<input required maxlength="48" name="site" placeholder="Site or company"></label><label>Service needed<input required maxlength="80" name="subject" placeholder="e.g. Inspect cooling unit"></label>'+
-      (node===undefined?'<label>District<select name="district">'+options(districts,0)+'</select></label>':'<p>Location set from your map pin.</p>')+
-      '<label>Assign crew<select name="crew">'+options(crewNames,0)+'</select></label><label>Priority<select name="urgent">'+options(priority,0)+'</select></label><button class="fw-btn primary">Create work order</button></form>');
-    $("create").onsubmit=e=>{
-      e.preventDefault();const v=Object.fromEntries(new FormData(e.target));
-      if(!v.site.trim()||!v.subject.trim()){e.target.elements[!v.site.trim()?"site":"subject"].value="";e.target.reportValidity();return}
-      jobId=addJob({...v,crew:+v.crew,urgent:+v.urgent,node:node??locations[+v.district],body:v.subject}).id;
-      panel.close();pointMode=false;filter="All";dispatch();log("Created work order #"+jobId+".");
-    };
-  }
-  function assign(suggested){
-    const j=job();
-    panelFor("Assign a crew",'<p>Travel times use the current road closures.</p>'+crewNames.map((name,i)=>{
-      const busy=jobs.some(k=>k.crew===i&&["En route","On site"].includes(k.state));
-      return '<button class="crew" aria-current="'+(i===(suggested??j.crew)) +'" data-crew="'+i+'" '+(busy?'disabled':'')+'><b style="background:'+colors[i]+'">'+initials(i)+'</b>'+name+'<span>'+(busy?"Busy":routeFor(j,i).minutes+" min")+'</span></button>';
-    }).join(""));
-  }
   function complete(){
     panelFor("Complete visit",'<p>'+esc(job().site)+' · #'+jobId+'</p><form id="sign"><label>Work performed<textarea name="notes" required maxlength="800" rows="3" placeholder="Record what changed on site"></textarea></label>'+
-      '<label>Sign-off name<input name="name" required maxlength="50" placeholder="Use a sample name"></label><div class="sign-label">Draw initials (optional) '+button("clear","Clear","small")+'</div>'+
+      '<div class="pair"><label>Labor ($)<input type="number" name="labor" min="0" step=".01" max="100000" required value="0"></label><label>Materials ($)<input type="number" name="materials" min="0" step=".01" max="100000" required value="0"></label></div><label>Sign-off name<input name="name" required maxlength="50" placeholder="Use a sample name"></label><div class="sign-label">Draw initials (optional) '+button("clear","Clear","small")+'</div>'+
       '<canvas id="ink" width="760" height="172" aria-label="Optional initials pad"></canvas><button class="fw-btn primary">Sign and close job</button></form>');
     const ink=$("ink"),ctx=ink.getContext("2d");
     ctx.lineWidth=4;ctx.lineCap="round";ctx.strokeStyle="#142f88";
@@ -253,13 +362,15 @@ let selected=0;
       e.preventDefault();
       const j=job(),v=new FormData(e.target);
       if(!v.get("notes").trim()||!v.get("name").trim()){e.target.elements[!v.get("notes").trim()?"notes":"name"].value="";e.target.reportValidity();return}
-      j.notes=v.get("notes");j.signed=v.get("name");j.signature=ink.toDataURL();j.state="Closed";preview=null;
-      filter="All";panel.close();dispatch();log("Closed #"+j.id+". Your signed report is ready.");
+      j.labor=Number(v.get("labor"));j.materials=Number(v.get("materials"));j.notes=v.get("notes");j.signed=v.get("name");j.signature=ink.toDataURL();j.state="Closed";preview=null;
+      panel.close();render();
+      log("Closed #"+j.id+". Your signed report is ready.");
+      orderPanel(j.id);
     };
   }
   function report(){
     const j=job();
-    const body='<!doctype html><html lang="en"><meta charset="utf-8"><title>Fieldwork #'+j.id+'</title><style>body{font:17px/1.65 system-ui;max-width:700px;padding:50px;margin:auto;color:#142039}h1{font-size:40px;letter-spacing:-.05em;border-bottom:3px solid #214eff}b{color:#214eff}p{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%}</style><b>INVENTRAWORKS &nbsp; / &nbsp; FIELDWORK DEMO</b><h1>Service report #'+j.id+'</h1><h2>'+esc(j.site)+'</h2><p>'+esc(j.subject)+'<br>Technician &nbsp; '+crewNames[j.crew]+'<br>Travel estimate &nbsp; '+j.minutes+' minutes</p><b>Work performed</b><p>'+esc(j.notes)+'</p><b>Signed off by '+esc(j.signed)+'</b><br><img width="380" alt="Initials" src="'+j.signature+'"><hr><small>Demonstration only · Simulated visit</small></html>';
+    const body='<!doctype html><html lang="en"><meta charset="utf-8"><title>Fieldwork #'+j.id+'</title><style>body{font:17px/1.65 system-ui;max-width:700px;padding:50px;margin:auto;color:#142039}h1{font-size:40px;letter-spacing:-.05em;border-bottom:3px solid #214eff}b{color:#214eff}p{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%}</style><b>INVENTRAWORKS &nbsp; / &nbsp; FIELDWORK DEMO</b><h1>Service report #'+j.id+'</h1><h2>'+esc(j.site)+'</h2><p>'+esc(j.subject)+'<br>'+Board.dayLabel(j.day)+' · '+Board.hours(j)+'<br>Technician &nbsp; '+crewNames[j.crew]+'<br>Travel estimate &nbsp; '+j.minutes+' minutes</p><b>Work performed</b><p>'+esc(j.notes)+'</p><p>Labor '+money(j.labor)+' · Materials '+money(j.materials)+'<br><strong>Service total '+money(j.labor+j.materials)+'</strong></p><b>Signed off by '+esc(j.signed)+'</b>'+(j.signature?'<br><img width="380" alt="Initials" src="'+j.signature+'">':'')+'<hr><small>Demonstration only · Simulated visit</small></html>';
     save("Service-"+j.id+".html",body,"text/html");
   }
   function inbox(){
@@ -272,7 +383,7 @@ let selected=0;
       '<label>Customer reply · draft<textarea rows="6" id="reply" maxlength="1500">'+esc(m.draft??reply(m))+'</textarea></label><div class="buttons">'+button("draft","Save email draft","outline","down")+button("regen","Regenerate","small")+'</div></div>'+
       '<div class="extract"><small>RULE-BASED EXTRACTION</small><h3>Work order</h3><div class="formgrid">'+
       field("Customer","site")+field("Email","email")+select("District","district",districts)+select("Service","type",types)+select("Priority","urgent",priority)+
-      '<label>Assign crew<select id="owner">'+options(crewNames,m.crew??m.type%3)+'</select></label></div>'+
+      '<label>Assign crew<select id="owner">'+options(crewNames,m.crew??m.type)+'</select></label></div>'+
       '<p id="mailnote">'+(m.job?"Created work order #"+m.job+".":"Check the details before dispatch. No email is sent.")+'</p>'+
       button("book",m.job?"Open job #"+m.job:"Create work order","primary","arrow")+'</div></div>';
     if(m.job)screen.querySelectorAll(".formgrid input,.formgrid select").forEach(n=>n.disabled=true);
@@ -302,7 +413,7 @@ let selected=0;
   function book(m,crew){
     if(m.job||!m.site.trim()||m.district<0)return;
     m.crew=crew;
-    m.job=addJob({site:m.site,subject:m.subject===types[m.type]+" request"?m.subject:types[m.type]+" · "+m.subject,node:locations[m.district],crew,urgent:m.urgent,body:m.body}).id;
+    m.job=addJob({site:m.site,subject:m.subject===types[m.type]+" request"?m.subject:types[m.type]+" · "+m.subject,district:m.district,trade:Board.specialties[m.type],node:locations[m.district],crew,urgent:m.urgent,body:m.body}).id;
     m.draft=m.draft??reply(m);
     preview=null;
   }
@@ -320,13 +431,13 @@ let selected=0;
     if(!m.site.trim()||m.district<0)return {outcome:"Missing details",crew:-1};
     const match=rules.field===3?m.body.toLowerCase().includes(rules.value.trim().toLowerCase()):[priority[m.urgent],types[m.type],districts[m.district]][rules.field]===rules.value;
     let crew=match?rules.yes:rules.no;
-    if(crew===4){
-      const free=crews.map((_,i)=>i).filter(i=>!claimed.has(i)&&!jobs.some(j=>j.crew===i&&["En route","On site"].includes(j.state)));
-      free.sort((a,b)=>City.path(crews[a],locations[m.district],closed).distance-City.path(crews[b],locations[m.district],closed).distance);
-      crew=free[0]??3;
-      if(crew!==3)claimed.add(crew);
+    if(crew===crewNames.length+1){
+      const free=crews.map((_,i)=>i).filter(i=>!claimed.has(i)&&!jobs.some(j=>j.crew===i&&j.state==="On site"));
+      free.sort((a,b)=>City.path(crews[a],locations[m.district]).distance-City.path(crews[b],locations[m.district]).distance);
+      crew=free[0]??crewNames.length;
+      if(crew!==crewNames.length)claimed.add(crew);
     }
-    return {match,crew:crew===3?-1:crew,outcome:actions[crew]};
+    return {match,crew:crew===crewNames.length?-1:crew,outcome:actions[crew]};
   }
   function builder(){
     const branch=(key,title)=>'<div class="rule-card '+key+'"><small>'+title+'</small><strong>'+icon(key==="yes"?"check":"branch")+'Route request</strong><select aria-label="'+title+' action" id="'+key+'">'+options(actions,rules[key])+'</select></div>';
@@ -358,7 +469,7 @@ let selected=0;
     }
     $("prediction").textContent=preview?
       (n+" ready · "+preview.filter(r=>r.crew<0&&r.outcome!=="Already booked").length+" for review · "+preview.filter(r=>r.outcome==="Already booked").length+" already booked"):
-      "Preview assignments first. Each booked request creates one map job and a reply draft.";
+      "Preview assignments first. Each booked request creates one work order and a reply draft.";
     const apply=screen.querySelector('[data-do="apply"]');
     apply.disabled=!n;apply.textContent=n?"Create "+n+(n===1?" job":" jobs"):"Create jobs";
   }
@@ -381,7 +492,7 @@ let selected=0;
       book(mail[i],r.crew);first??=mail[i].job;count++;
     });
     if(!count)return;
-    filter="All";jobId=first;show(0);log("Created "+count+" work order"+(count===1?"":"s")+" and saved the reply drafts.");
+    jobId=first;queueFilter="waiting";query="";filters={...baseFilters};show(0);log("Created "+count+" work order"+(count===1?"":"s")+" and saved the reply drafts.");
   }
   const sampleCalls=`id,customer,district,service,minutes,priority,earliest,finish_by
 S-771,Harbor Dental,East Bank,Check compressor,45,Urgent,09:00,10:30
@@ -390,31 +501,29 @@ S-773,Cloud Bakery,West End,Service oven,75,Urgent,08:00,10:30
 S-774,Elm Gallery,South Park,Inspect water line,30,Standard,13:00,16:30
 S-775,Fox Studios,North Hill,Install thermostat,45,Standard,11:00,14:30
 S-776,"Oak, Ink & Paper",Lake District,Replace filter,45,Standard,09:00,12:00`;
-  let date="",schedule,records;
-  function tomorrow(){
-    const d=new Date();d.setDate(d.getDate()+1);
-    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
-  }
+  let schedule,records;
   function planner(){
-    date=date||tomorrow();
-    schedule=Schedule.plan(jobs,crews,closed);
+    const candidates=jobs.filter(forPlanner).map(j=>({
+      ...j, lock: j.lock===undefined ? Board.specialties.indexOf(j.trade) : j.lock
+    }));
+    schedule=Schedule.plan(candidates,crews);
     const time=Schedule.time;
     const cols=schedule.routes.map(r=>
       '<section class="itinerary" style="--crew:'+colors[r.crew]+'">'+
-        '<div class="person"><i>'+initials(r.crew)+'</i><div><b>'+crewNames[r.crew]+'</b><small>'+(r.busy?"On a service call":r.items.length+(r.items.length===1?" visit · ":" visits · ")+r.drive+" min driving")+'</small></div></div>'+
+        '<div class="person">'+Board.photo(r.crew)+'<div><b>'+crewNames[r.crew]+'</b><small>'+(r.items.length+(r.items.length===1?" visit · ":" visits · ")+r.drive+" min driving")+'</small></div></div>'+
         '<div class="visits">'+(r.items.map(j=>
           '<button class="visit" data-visit="'+j.id+'"><span><b>'+time(j.start)+' – '+time(j.finish)+'</b>'+tag(j.urgent?"Urgent":j.leg+" min drive",j.urgent?"red":"")+'</span><strong>'+esc(j.site)+'</strong><small>'+esc(j.subject)+'</small></button>'
-        ).join("")||'<p>'+(r.busy?"Finish the current visit to free this crew.":"No visits assigned.")+'</p>')+'</div></section>').join("");
+        ).join("")||'<p>'+("No visits assigned.")+'</p>')+'</div></section>').join("");
     const held=schedule.held.map(j=>'<button data-visit="'+j.id+'">'+esc(j.site)+' ↗</button>').join("");
     screen.innerHTML='<div class="plan-view"><div class="plan-head"><div><small>SHIFT · 08:00 – 17:00</small><h3>Day planner</h3></div>'+
-      '<div class="buttons"><input type="date" min="2000-01-01" max="2099-12-31" aria-label="Schedule date" id="day" value="'+date+'">'+button("import","Import CSV","outline","plus")+'</div></div>'+
-      '<p>Open a visit to change the crew or time window. Routes adjust to travel time and bridge closures.</p>'+
+      '<div class="buttons"><input type="date" min="2000-01-01" max="2099-12-31" aria-label="Schedule date" id="day" value="'+day+'">'+button("import","Import CSV","outline","plus")+'</div></div>'+
+      '<p>Review assignments by trade and time window. Applying this plan returns any visits that don’t fit to the unscheduled queue.</p>'+
       '<div class="itineraries">'+cols+'</div>'+
       (held?'<div class="conflicts"><b>Needs review</b> '+held+'</div>':'')+
       '<div class="plan-actions"><div><strong>'+schedule.count+' scheduled</strong><small> · '+schedule.held.length+' need review</small></div><div class="buttons">'+button("csvPlan","CSV","outline","down")+button("calendar","Calendar","outline","down")+button("publishPlan","Apply to dispatch","primary","arrow")+'</div></div></div>';
     $("day").onchange=()=>{
-      if(!$("day").checkValidity()||!$("day").value){$("day").value=date;return}
-      date=$("day").value;
+      if(!$("day").checkValidity()||!$("day").value){$("day").value=day;return}
+      day=$("day").value;planner();
     };
     for(const key of ["calendar","publishPlan"])screen.querySelector('[data-do="'+key+'"]').disabled=!schedule.count;
   }
@@ -422,7 +531,7 @@ S-776,"Oak, Ink & Paper",Lake District,Replace filter,45,Standard,09:00,12:00`;
     const j=jobs.find(k=>k.id===id);
     const proposed=schedule.routes.flatMap(r=>r.items).find(k=>k.id===id);
     panelFor("Visit preferences",'<h3>'+esc(j.site)+'</h3><p>'+esc(j.subject)+'</p><p>'+(proposed?crewNames[proposed.crew]+' · '+proposed.leg+' min drive':"No slot fits. Widen the window or choose another crew.")+'</p>'+
-      '<form id="prefs"><label>Technician<select name="lock">'+options(["Best available",...crewNames],j.lock==null?0:j.lock+1)+'</select></label>'+
+      '<form id="prefs"><label>Technician<select name="lock">'+options(["Best available",...crewNames],j.lock===undefined ? Board.specialties.indexOf(j.trade)+1 : j.lock==null?0:j.lock+1)+'</select></label>'+
       '<label>Service duration in minutes<input required type="number" name="duration" min="5" max="480" value="'+(j.duration??60)+'"></label>'+
       '<div class="hours"><label>Earliest arrival<input name="earliest" type="time" required min="08:00" max="17:00" value="'+Schedule.time(j.earliest??480)+'"></label>'+
       '<label>Finish by<input name="deadline" type="time" required min="08:00" max="17:00" value="'+Schedule.time(j.deadline??(j.urgent?720:1020))+'"></label></div>'+
@@ -470,18 +579,35 @@ S-776,"Oak, Ink & Paper",Lake District,Replace filter,45,Standard,09:00,12:00`;
     const stops=schedule.routes.flatMap(r=>r.items).sort((a,b)=>a.start-b.start);
     if(!stops.length)return;
     for(const j of jobs){
-      if(j.state!=="Open")continue;
+      if(j.state!=="Open" || !forPlanner(j))continue;
       const s=stops.find(k=>k.id===j.id);
       if(s){
         j.crew=s.crew;
-        j.visit=date+" · "+Schedule.time(s.start)+"–"+Schedule.time(s.finish);
+        j.day=day;j.start=s.start;
         mail.filter(m=>m.job===j.id).forEach(m=>m.crew=s.crew);
-      }else delete j.visit;
+      }else { j.day=null; j.start=null; }
     }
-    filter="All";jobId=stops[0].id;show(0);log("Applied "+stops.length+" visits to dispatch. "+schedule.held.length+" left for review.");
+    jobId=stops[0].id;queueFilter="day";query="";show(4);log("Applied "+stops.length+" visits to dispatch. "+schedule.held.length+" left for review.");
   }
 
   const commands={
+    previous:()=>stepDay(-1),next:()=>stepDay(1),today:()=>changeDay(Board.today()),
+    createVisit:()=>orderPanel(),
+    exportOrders,
+    clearFilters:()=>{filters={...baseFilters};register()},
+    startVisit:()=>{
+      const j=job();
+      const busy=jobs.find(other=>other.crew===j.crew && other.state==="On site");
+      if(busy){$("order-error").textContent="Finish #"+busy.id+" before starting a new visit.";return}
+      j.minutes=City.path(crews[j.crew],j.node).minutes;
+      crews[j.crew]=j.node;
+      j.state="On site";
+      preview=null;
+      log("Started visit #"+j.id+".");
+      render();
+      orderPanel(j.id);
+    },
+    tour:()=>{cinema.showModal();play(selected)},
     import:importPanel,
     trySample:()=>{
       $("csvFile").value="";
@@ -489,43 +615,20 @@ S-776,"Oak, Ink & Paper",Lake District,Replace filter,45,Standard,09:00,12:00`;
     },
     accept:()=>{
       if(!records?.accepted.length)return;
-      for(const r of records.accepted)addJob({...r,node:locations[r.district]});
+      for(const r of records.accepted)addJob({...r,trade:Board.classify(r.subject),node:locations[r.district]});
       const n=records.accepted.length;
       records=null;panel.close();planner();log("Added "+n+" service requests to the workspace.");
     },
-    csvPlan:()=>save("Fieldwork-"+date+".csv",Schedule.csv(schedule,crewNames,date),"text/csv"),
-    calendar:()=>save("Fieldwork-"+date+".ics",Schedule.ics(schedule,crewNames,date),"text/calendar"),
+    csvPlan:()=>save("Fieldwork-"+day+".csv",Schedule.csv(schedule,crewNames,day),"text/csv"),
+    calendar:()=>save("Fieldwork-"+day+".ics",Schedule.ics(schedule,crewNames,day),"text/calendar"),
     publishPlan:applyPlan,
     dismiss:()=>panel.close(),
     history:()=>panelFor("Activity log",'<div class="events">'+(activity.map(x=>'<p>'+esc(x)+'</p>').join("")||"<p>Activity will appear here as you work.</p>")+'</div>'+button("saveLog","Download log","outline","down")),
     saveLog:()=>save("Fieldwork-log.txt",activity.slice().reverse().join("\n")),
     undo:()=>panelFor("Reset the workspace?",'<p>Clear your local jobs, drafts, reports and rules and restore the sample records.</p><div class="buttons">'+button("dismiss","Cancel","outline")+button("resetAll","Reset all","primary")+'</div>'),
-    resetAll:()=>{for(const t of rides.values())cancelAnimationFrame(t.frame);panel.close();date="";fresh();render();note("Sample workspace restored.")},
-    expand:()=>{
-      const entering=!workspace.classList.contains("large");
-      if(entering){
-        const placeholder=document.createElement("div");
-        placeholder.id="workspace-slot";
-        placeholder.style.height=workspace.getBoundingClientRect().height+"px";
-        workspace.before(placeholder);
-      }
-      workspace.classList.toggle("large",entering);
-      workspace.scrollTop=0;
-      if(!entering){
-        $("workspace-slot")?.remove();
-        workspace.scrollIntoView({block:"start",behavior:"instant"});
-      }
-      controls();
-      $("utility").lastElementChild.focus({preventScroll:true});
-    },
-    new:()=>jobForm(),pin:()=>{pointMode=!pointMode;dispatch(true)},
-    bridge:()=>{
-      if(rides.size){note("Wait for active trips to arrive before changing the bridge.");return}
-      closed=!closed;dispatch();preview=null;log("Central bridge "+(closed?"closed. Routes recalculated.":"reopened."));
-    },
-    send,arrive:()=>arrive(),assign,finish:complete,report,
+    resetAll:()=>{filters={...baseFilters};panel.close();day=Board.today();queueFilter="waiting";query="";fresh();render();note("Sample workspace restored.")},
+    finish:complete,report,
     clear:()=>{$("ink").getContext("2d").clearRect(0,0,760,172)},
-    detail:()=>panelFor("Work order #"+jobId,'<h3>'+esc(job().site)+'</h3><p class="letter">'+esc(job().body)+'</p><p>Assigned to '+crewNames[job().crew]+'</p>'+button("dismiss","Back to dispatch","primary")),
     compose,example:()=>{$("raw").value="From: Morgan Rae <morgan@example.com>\nSite: Maple Cafe, Midtown\n\nOur kitchen sink has a leak. Please send someone ASAP."},
     regen:()=>{mail[mailId].draft=null;$("reply").value=reply(mail[mailId])},
     draft:saveDraft,
@@ -533,61 +636,52 @@ S-776,"Oak, Ink & Paper",Lake District,Replace filter,45,Standard,09:00,12:00`;
       const m=mail[mailId];
       if(!m.job)book(m,+$("owner").value);
       if(!m.job){$("mailnote").textContent="Enter a customer and select a district to continue.";return}
-      jobId=m.job;filter="All";show(0);log("Opened #"+jobId+" from the service inbox.");
+      jobId=m.job;queueFilter="waiting";query="";filters={...baseFilters};show(0);orderPanel(jobId);log("Opened #"+jobId+" from the service inbox.");
     },
-    preset:()=>{rules={field:1,value:"Cooling",yes:4,no:1};preview=null;builder()},
+    preset:()=>{rules={field:1,value:"Cooling",yes:crewNames.length+1,no:1};preview=null;builder()},
     test:testRules,apply:applyRules,
     downloadRules:()=>save("Fieldwork-rules.json",JSON.stringify({trigger:"Incoming service email",when:conditions[rules.field],value:rules.value,match:actions[rules.yes],otherwise:actions[rules.no],skipBooked:true},null,2),"application/json")
   };
   function handle(e){
     const btn=e.target.closest("button,[data-job]"), d=btn?.dataset;
-    if(pointMode&&e.target.closest("#streets")){
-      const node=FieldMap.placement(e);
-      if(node===false)note("Choose a street closer to the center of the city.");
-      else if(node!==undefined) jobForm(node);
-      return;
-    }
     if(!d)return;
+    if(d.state!==undefined){
+      filters.state=Number(d.state);
+      register();
+      screen.querySelector('[data-state="'+d.state+'"]').scrollIntoView({block:"nearest",inline:"nearest"});
+    }
+    if(d.sort){
+      filters.ascending=filters.sort===d.sort?!filters.ascending:true;
+      filters.sort=d.sort;
+      orderTable();
+      $("order-results").querySelector('[data-sort="'+d.sort+'"]').focus({preventScroll:true});
+    }
+    if(d.queue){queueFilter=d.queue;board()}
+    if(d.order)orderPanel(Number(d.order));
     if(d.do)commands[d.do]?.();
     if(d.visit)visit(+d.visit);
     if(d.tab!==undefined){
       show(+d.tab);
-      $("sections").children[+d.tab].focus({preventScroll:true});
+      $("sections").querySelector('[data-tab="'+d.tab+'"]').focus({preventScroll:true});
     }
-    if(d.job){jobId=+d.job;filter=filter==="Closed"&&job().state!=="Closed"?"All":filter;pointMode=false;dispatch()}
-    if(d.filter){
-      filter=d.filter;
-      const found=jobs.find(k=>filter==="All"||(filter==="Closed"?k.state==="Closed":k.state!=="Closed"));
-      if(!found){filter="All";note("No jobs in that view. Showing all work orders.")}
-      else jobId=found.id;
-      dispatch();
-    }
-    if(d.track!==undefined){
-      const i=+d.track;
-      const active=jobs.find(k=>k.crew===i&&["On site","En route"].includes(k.state));
-      if(active){jobId=active.id;filter="All";pointMode=false;dispatch()}
-      else if(job().state==="Open")assign(i);
-      else note(crewNames[i]+" is available. Select an open job to assign a crew.");
-    }
-    if(d.crew!==undefined){job().crew=+d.crew;delete job().visit;mail.filter(m=>m.job===jobId).forEach(m=>m.crew=job().crew);panel.close();dispatch();log("Assigned #"+jobId+" to "+crewNames[job().crew]+".")}
     if(d.mail!==undefined){mailId=+d.mail;inbox()}
     if(d.openmail!==undefined){mailId=+d.openmail;show(1)}
   }
   workspace.addEventListener("click",handle);
   panel.addEventListener("click",handle);
-  document.addEventListener("keydown",e=>{
-    if(e.key==="Escape"&&!document.querySelector("dialog[open]")){
-      if(pointMode){pointMode=false;render()}
-      else if(workspace.classList.contains("large"))commands.expand();
-    }
-  });
-  const route=()=>examples.findIndex(x=>"#"+x.key===location.hash);
-  show(Math.max(0,route()),false);
+  fresh();
+  const route=()=>location.hash==="#map"?0:examples.findIndex(x=>"#"+x.key===location.hash);
+  const example = new URLSearchParams(location.search).get("example");
+  if(example==="roofing") mailId=3;
+  if(example==="plumbing") rules={field:1,value:"Plumbing",yes:2,no:crewNames.length};
+  show(route()<0?0:route(),false);
+  if(example==="electrical")orderPanel(1057);
+  if(example==="hvac")orderPanel(1059);
   window.addEventListener("hashchange",()=>{
     if(old.includes(location.hash))location.replace("tools.html"+location.hash);
     else if(route()>=0)show(route(),false);
   });
-  document.querySelectorAll("[data-example]").forEach(a=>a.onclick=()=>show(+a.dataset.example,false));
+
 
   const cinema=$("cinema"),video=cinema.querySelector("video"),clips=[...cinema.querySelectorAll(".chapters button")];
   let movie=0;
@@ -595,10 +689,10 @@ S-776,"Oak, Ink & Paper",Lake District,Replace filter,45,Standard,09:00,12:00`;
     movie=i;
     clips.forEach((c,j)=>c.setAttribute("aria-pressed",String(i===j)));
     $("transcript").textContent=examples[i].text;
-    video.src="assets/tours/"+examples[i].key+".mp4?v=2";
+    video.src="assets/tours/"+(i===0?"work-orders":examples[i].key)+".mp4?v=3";
     video.play().catch(()=>{});
   }
-  document.querySelectorAll(".watch").forEach(b=>b.onclick=()=>{cinema.showModal();play(selected)});
+
   clips.forEach((b,i)=>b.onclick=()=>play(i));
   $("exit-film").onclick=()=>cinema.close();
   cinema.addEventListener("close",()=>{if(!cinema.open){video.pause();video.removeAttribute("src");video.load()}});
