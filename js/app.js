@@ -60,7 +60,7 @@ form.addEventListener("submit", event => {
   }
   const service = byId("service");
   const brief = [
-    "InventraWorks project brief", service.value,
+    "InventraWorks workflow brief", service.value,
     "", "Current process", task.value.trim(),
     "", "Systems involved", byId("stack").value.trim() || "To identify",
     "", "Desired outcome", byId("goal").value.trim() || "To define with the team",
@@ -70,6 +70,9 @@ form.addEventListener("submit", event => {
     "• Compare the results with the current process before rollout."
   ].join("\n");
   preview.textContent = brief;
+  const subject = encodeURIComponent("InventraWorks workflow pilot inquiry");
+  const body = encodeURIComponent(brief.replace(/\n/g, "\r\n"));
+  byId("email-draft").href = `mailto:hello@inventraworks.com?subject=${subject}&body=${body}`;
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   downloadUrl = URL.createObjectURL(new Blob([brief], {type:"text/plain;charset=utf-8"}));
   byId("save").href = downloadUrl;

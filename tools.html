@@ -4,22 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Operations tools | InventraWorks</title>
-  <meta name="description" content="InventraWorks builds custom business software, automates manual workflows, and connects the tools your team already uses. Explore interactive demos and plan your project.">
+  <meta name="description" content="Try sample workflows for order handoffs, invoice review, and inventory sync in your browser.">
   <link rel="canonical" href="https://inventraworks.com/tools.html">
-  <meta property="og:title" content="InventraWorks — Custom Software &amp; Automation">
-  <meta property="og:description" content="Explore custom software, workflow automation, and integrations for your operations team.">
+  <meta property="og:title" content="Operations tools | InventraWorks">
+  <meta property="og:description" content="Interactive order desk, invoice review, and inventory sync demos from InventraWorks.">
   <meta property="og:image" content="https://inventraworks.com/assets/continuum.webp">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css?v=4">
   <script defer src="js/workflows.js?v=4"></script>
-  <script defer src="js/app.js?v=3"></script>
+  <script defer src="js/app.js?v=5"></script>
 
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
-    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor" stroke-width="1"/></symbol>
   </svg>
   <a href="#main" class="skip">Skip to content</a>
@@ -27,9 +26,9 @@
     <div class="wrap bar">
       <a class="brand" href="./"><img width="40" height="32" src="assets/mark.svg" alt="">InventraWorks</a>
       <nav id="links" aria-label="Main">
-        <a href="./#services">Services</a><a href="./#demos">Demos</a><a href="./#process">Process</a><a href="./#faq">FAQ</a><a href="./#contact">Contact</a>
+        <a href="./#industries">Industries</a><a href="./#demos">Live demo</a><a href="./#process">Pilot</a><a href="./#faq">FAQ</a><a href="./#contact">Contact</a>
       </nav>
-      <button class="btn dark" data-plan>Plan a project <svg aria-hidden="true"><use href="#out"/></svg></button>
+      <button class="btn dark" type="button" data-plan>Start a brief</button>
       <button id="menu" aria-expanded="false" aria-label="Toggle navigation" aria-controls="links"><span></span><span></span></button>
     </div>
   </header>
@@ -46,7 +45,7 @@
             </div>
             <p id="intro"></p>
             <button class="watch clip" type="button"><svg aria-hidden="true"><use href="#play"/></svg><span>Watch walkthrough</span><small>0:18</small></button>
-            <button class="text-link" data-plan id="similar">Plan a similar project <svg aria-hidden="true"><use href="#out"/></svg></button>
+            <button class="text-link" data-plan id="similar" type="button">Scope a similar workflow</button>
           </div>
           <div class="demo">
             <div class="demo-bar">
@@ -102,31 +101,32 @@
   </footer>
   <dialog id="planner" aria-labelledby="plan-title">
     <div class="sheet">
-      <button id="close" aria-label="Close project planner">×</button>
-      <h2 id="plan-title">Plan a project<span>.</span></h2>
+      <button id="close" aria-label="Close workflow brief">×</button>
+      <h2 id="plan-title">Workflow brief<span>.</span></h2>
       <form id="brief">
-        <p>Build a brief in your browser or email us directly at <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>.</p>
+        <p>Describe one workflow. You can review the brief before sharing it with us.</p>
         <label>What do you need?
           <select id="service"><option>Custom software</option><option>Workflow automation</option><option>System integrations</option><option>Help deciding</option></select>
         </label>
         <label>What slows your team down?
-          <textarea id="task" required maxlength="900" rows="3" placeholder="We retype each customer order into two systems."></textarea>
+          <textarea id="task" required maxlength="900" rows="3" placeholder="We enter each incoming order in two systems."></textarea>
         </label>
         <label>Which tools are involved?
-          <input id="stack" maxlength="160" placeholder="Shopify, Excel, SAP…">
+          <input id="stack" maxlength="160" placeholder="Shared inbox, order tracker, spreadsheet…">
         </label>
         <label>What would a good result look like?
           <input id="goal" maxlength="220" placeholder="Enter each order once and flag missing details.">
         </label>
-        <button class="btn blue">Create my brief <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button class="btn blue">Preview my brief</button>
       </form>
       <div id="result" hidden>
-        <p>To share your brief, email <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>. Paste the text or attach the downloaded file. Nothing is sent automatically.</p>
+        <p>Open a draft in your email app, or copy or download the brief to share it with <a class="email-link" href="mailto:hello@inventraworks.com">hello@inventraworks.com</a>.</p>
         <pre tabindex="0" id="preview"></pre>
         <div class="actions">
-          <a class="btn blue" download="InventraWorks-project-brief.txt" id="save">Download .txt</a>
-          <button class="text-link" id="copy">Copy brief</button>
-          <button id="edit">Edit</button>
+          <a class="btn blue" id="email-draft" href="mailto:hello@inventraworks.com">Open email draft</a>
+          <a class="text-link" download="InventraWorks-workflow-brief.txt" id="save">Download brief</a>
+          <button class="text-link" id="copy" type="button">Copy brief</button>
+          <button id="edit" type="button">Edit</button>
         </div>
         <small id="message" role="status"></small>
       </div>

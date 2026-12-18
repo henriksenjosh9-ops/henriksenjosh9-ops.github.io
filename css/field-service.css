@@ -1,0 +1,249 @@
+.hero h1 {
+  font-size: clamp(3.3rem, 5.85vw, 5.75rem);
+}
+
+.hero .copy {
+  min-width: 0;
+}
+
+.hero p {
+  text-wrap: pretty;
+}
+
+.hero .actions {
+  flex-wrap: wrap;
+  row-gap: 1rem;
+}
+
+.demo-link,
+.trade-list article a,
+.guide-row a {
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+  text-decoration-thickness: 1px;
+}
+
+.trade-nav {
+  margin: 0;
+  display: block;
+  border-block: 1px solid #dfe5f1;
+  background: #f4f7fd;
+}
+
+.trade-nav-inner {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.trade-nav a {
+  display: grid;
+  place-items: center;
+  padding: 1.45rem 0.6rem;
+  color: #23366a;
+  font-size: clamp(0.875rem, 1.2vw, 1rem);
+  font-weight: 620;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.trade-nav a + a {
+  border-left: 1px solid #dfe5f1;
+}
+
+.trade-nav a:hover {
+  color: var(--blue);
+  background: #eaf0ff;
+}
+
+.trade-section {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.6fr);
+  gap: clamp(2rem, 6vw, 6.5rem);
+}
+
+.legacy-anchor {
+  position: absolute;
+  top: 0;
+}
+
+.trade-intro p {
+  max-width: 27ch;
+  margin-top: 1.35rem;
+  font-size: clamp(1rem, 1.35vw, 1.17rem);
+}
+
+.trade-list {
+  border-bottom: 1px solid var(--line);
+}
+
+.trade-list article {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.75fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 2.6rem);
+  padding: 1.45rem 0;
+}
+
+.trade-list h3 {
+  font-size: clamp(1.25rem, 1.89vw, 1.62rem);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.trade-list p {
+  margin: 0;
+}
+
+.trade-list article a {
+  display: inline-flex;
+  width: auto;
+  justify-content: start;
+  margin: 0;
+  padding-top: 0.65rem;
+  padding-bottom: 0.15rem;
+  line-height: 1.4;
+}
+
+.lab-intro {
+  margin: 1rem 0 0;
+  font-size: clamp(1rem, 1.38vw, 1.125rem);
+}
+
+.guide-row #guide {
+  color: #354e8a;
+}
+
+.pilot {
+  background: #101b35;
+  color: #fff;
+}
+
+.pilot .label,
+.pilot h2 span {
+  color: #9bb3ff;
+}
+
+.pilot-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: end;
+  gap: 1.4rem clamp(2rem, 5vw, 5rem);
+}
+
+.pilot-intro p,
+.pilot-steps p {
+  color: #dbe4f8;
+}
+
+.pilot-intro p {
+  max-width: 38ch;
+  font-size: clamp(1rem, 1.5vw, 1.19rem);
+}
+
+.pilot-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  margin-top: clamp(2.1rem, 5vw, 4rem);
+}
+
+.pilot-steps li {
+  margin: 0;
+  padding: 1.25rem 0 0;
+  border-top: 1px solid #526382;
+}
+
+.pilot-steps li::before {
+  content: none;
+}
+
+.pilot-steps p {
+  margin-top: 0.7rem;
+}
+
+#faq h2 {
+  margin-top: 1.05rem;
+}
+
+@media (max-width: 950px) {
+  .trade-section {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.48fr);
+    gap: 1.8rem;
+  }
+
+  .trade-list article {
+    grid-template-columns: minmax(6.7rem, 0.72fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 740px) {
+  .hero h1 {
+    font-size: clamp(2.65rem, 8.9vw, 4.4rem);
+  }
+
+  .trade-nav {
+    position: static;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .trade-nav-inner {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .trade-nav a {
+    min-height: 2.9rem;
+    justify-items: start;
+    padding: 0.62rem 0.76rem;
+    font-size: 0.9rem;
+    text-align: left;
+  }
+
+  .trade-nav a + a {
+    border-left: 0;
+  }
+
+  .trade-nav a:nth-child(even) {
+    border-left: 1px solid #dfe5f1;
+  }
+
+  .trade-nav a:nth-child(n+3) {
+    border-top: 1px solid #dfe5f1;
+  }
+
+  .trade-nav a:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .trade-section,
+  .pilot-intro,
+  .pilot-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trade-intro br {
+    display: none;
+  }
+
+  .trade-intro p {
+    max-width: 49ch;
+    margin-top: 0.85rem;
+  }
+
+  .pilot-steps {
+    gap: 1.35rem;
+  }
+}
+
+@media (max-width: 450px) {
+  .trade-list article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 1.1rem 0;
+  }
+
+  .trade-list h3 {
+    text-wrap: initial;
+  }
+}
